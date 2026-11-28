@@ -6,6 +6,7 @@ __pycache__/
 datos/
 datos_demo/
 sim/
+sim_flota/
 servidor/datos/
 runs/
 datasets/

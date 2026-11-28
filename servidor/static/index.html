@@ -70,7 +70,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 const capa = L.layerGroup().addTo(mapa);
 const marcadores = {};
-let primeraCarga = true;
+let totalPrevio = 0;
 let abierto = null;
 const calles = {};
 
@@ -159,10 +159,11 @@ async function cargar() {
     lista.appendChild(div);
   }
 
-  if (primeraCarga && baches.length) {
+  // Reencuadra el mapa cuando llegan baches nuevos (salvo que haya un globo abierto).
+  if (baches.length > totalPrevio && !abierto) {
     mapa.fitBounds(L.latLngBounds(baches.map(b => [b.lat, b.lon])).pad(0.3), {maxZoom: 18});
-    primeraCarga = false;
   }
+  totalPrevio = baches.length;
   if (abierto && marcadores[abierto]) marcadores[abierto].openPopup();
 }
 

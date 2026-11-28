@@ -72,11 +72,12 @@ class Escena:
         self.X = X[ok]
         self.Yrel = Y[ok]
 
-    def render(self, s: float) -> np.ndarray:
+    def render(self, s: float, lateral: float = 0.0) -> np.ndarray:
+        """s: metros avanzados. lateral: corrimiento del auto respecto al centro del carril."""
         cam = self.cam
         img = np.empty((cam.alto, cam.ancho, 3), np.uint8)
         img[:] = (205, 185, 165)                          # cielo
-        X, Yw = self.X, self.Yrel + s
+        X, Yw = self.X + lateral, self.Yrel + s
 
         gris = 100 + 22 * _ruido(np.floor(X * 30), np.floor(Yw * 30))
         gris += 10 * (_ruido(np.floor(X * 2), np.floor(Yw * 2), 3.1) - 0.5)
@@ -128,11 +129,16 @@ def main() -> None:
     p.add_argument("--altura", type=float, default=1.30, help="altura de la cámara (m)")
     p.add_argument("--inclinacion", type=float, default=12.0, help="grados hacia abajo")
     p.add_argument("--ruido-gps", type=float, default=1.5, help="error típico del GPS (m)")
-    p.add_argument("--semilla", type=int, default=7)
+    p.add_argument("--semilla", type=int, default=7, help="define dónde quedan los baches")
+    p.add_argument("--semilla-gps", type=int, help="define el error del GPS (otra patrulla = otra semilla)")
+    p.add_argument("--lateral", type=float, default=0.0,
+                   help="corrimiento del auto dentro del carril (m, + derecha)")
+    p.add_argument("--patrulla", default="SIM-01", help="identificador de la patrulla")
     args = p.parse_args()
 
     os.makedirs(args.carpeta, exist_ok=True)
     rng = np.random.default_rng(args.semilla)
+    rng_gps = np.random.default_rng(args.semilla_gps if args.semilla_gps is not None else args.semilla + 1000)
     cam = CamaraVirtual(altura_m=args.altura, inclinacion_deg=args.inclinacion)
     baches = generar_baches(rng, args.baches, 15.0, 14.0)
 
@@ -154,7 +160,7 @@ def main() -> None:
     escena = Escena(cam, baches)
     print("Renderizando %d cuadros..." % n)
     for i in range(n):
-        escritor.write(escena.render(v_ms * i / args.fps))
+        escritor.write(escena.render(v_ms * i / args.fps, args.lateral))
         if i % 50 == 0:
             print("  %d/%d" % (i, n))
     escritor.release()
@@ -165,11 +171,11 @@ def main() -> None:
         w.writerow(["t", "lat", "lon", "rumbo", "velocidad_kmh", "hdop"])
         en, ee = 0.0, 0.0
         for t in range(int(duracion) + 2):
-            en = 0.8 * en + rng.normal(0, args.ruido_gps * 0.6)
-            ee = 0.8 * ee + rng.normal(0, args.ruido_gps * 0.6)
-            lat, lon = desplazar(args.lat, args.lon, args.rumbo, v_ms * t, 0.0)
+            en = 0.8 * en + rng_gps.normal(0, args.ruido_gps * 0.6)
+            ee = 0.8 * ee + rng_gps.normal(0, args.ruido_gps * 0.6)
+            lat, lon = desplazar(args.lat, args.lon, args.rumbo, v_ms * t, args.lateral)
             lat, lon = desplazar(lat, lon, 0.0, en, ee)
-            w.writerow([t, "%.7f" % lat, "%.7f" % lon, "%.1f" % (args.rumbo + rng.normal(0, 1.0)),
+            w.writerow([t, "%.7f" % lat, "%.7f" % lon, "%.1f" % (args.rumbo + rng_gps.normal(0, 1.0)),
                         "%.1f" % args.velocidad, "1.1"])
 
     # 4) Verdad de campo.
@@ -186,12 +192,12 @@ def main() -> None:
     c = args.carpeta
     with open(os.path.join(c, "patrulla_sim.yaml"), "w") as f:
         f.write(
-            "patrulla_id: SIM-01\n"
+            "patrulla_id: %s\n"
             "camara: {fuente: archivo, archivo: %s/recorrido.mp4}\n"
             "gps: {fuente: csv, archivo_csv: %s/recorrido_gps.csv}\n"
             "calibracion: {archivo: %s/calibracion.json}\n"
             "reporte: {servidor_url: 'http://127.0.0.1:8000', carpeta_salida: %s/salida}\n"
-            "pantalla: {mostrar: false}\n" % (c, c, c, c))
+            "pantalla: {mostrar: false}\n" % (args.patrulla, c, c, c, c))
     print("Listo. Archivos en %s/ (video de %.1f s, %d baches)" % (c, duracion, len(baches)))
 
 

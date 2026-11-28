@@ -33,7 +33,7 @@ from sih.reporte import Emisor, construir_payload
 from sih.visual import dibujar_vivo
 
 log = logging.getLogger("patrulla")
-VENTANA = "Bacheneitor - Patrulla"
+VENTANA = "Bacheneitor -"
 
 
 def main() -> None:
@@ -46,6 +46,7 @@ def main() -> None:
     p.add_argument("--sin-pantalla", action="store_true", help="no mostrar video (headless)")
     p.add_argument("--sin-servidor", action="store_true", help="solo guardar reportes en disco")
     p.add_argument("--salida-video", help="guardar el video anotado (para la demo)")
+    p.add_argument("--ventana", help='posición y ancho de la ventana: "x,y,ancho" (para varias patrullas)')
     p.add_argument("--tiempo-real", action="store_true",
                    help="con --video, reproducir a la velocidad original (no más rápido)")
     p.add_argument("-v", "--verbose", action="store_true")
@@ -77,10 +78,11 @@ def main() -> None:
     antena_derecha = float(gps_cfg.get("antena_derecha_de_camara_m", 0.0))
     mostrar = cfg["pantalla"].get("mostrar", True) and not args.sin_pantalla
 
+    ventana = "%s %s" % (VENTANA, cfg["patrulla_id"])
     if mostrar:
-        cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL)
-        if cfg["pantalla"].get("pantalla_completa"):
-            cv2.setWindowProperty(VENTANA, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+        cv2.namedWindow(ventana, cv2.WINDOW_NORMAL)
+        if cfg["pantalla"].get("pantalla_completa") and not args.ventana:
+            cv2.setWindowProperty(ventana, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
 
     detener = {"si": False}
     signal.signal(signal.SIGTERM, lambda *_: detener.update(si=True))
@@ -123,6 +125,10 @@ def main() -> None:
                 calibracion = calibracion.escalada_a(ancho, alto)
                 H, H_inv = calibracion.H, calibracion.H_inv
                 tam = (ancho, alto)
+                if mostrar and args.ventana:
+                    x, y, w = (int(float(v)) for v in args.ventana.split(","))
+                    cv2.resizeWindow(ventana, w, int(w * alto / ancho))
+                    cv2.moveWindow(ventana, x, y)
 
             dibujo = []
             if idx % cada_n == 0:
@@ -156,7 +162,7 @@ def main() -> None:
                                                    camara.fps, (vista.shape[1], vista.shape[0]))
                     escritor.write(vista)
                 if mostrar:
-                    cv2.imshow(VENTANA, vista)
+                    cv2.imshow(ventana, vista)
                     if (cv2.waitKey(1) & 0xFF) in (ord("q"), 27):
                         break
     except KeyboardInterrupt:

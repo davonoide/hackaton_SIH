@@ -11,6 +11,9 @@ Ejemplos:
   # Con el recorrido del simulador (no necesita modelo)
   python3 demo.py --simulador
 
+  # Flotilla: 3 patrullas simuladas al mismo tiempo, cada una con su video
+  python3 demo.py --flota --limpiar
+
   # Con un video real y el modelo descargado
   python3 demo.py --video baches.mp4
   python3 demo.py --video baches.mp4 --ruta "19.4270,-99.1677;19.4331,-99.1548" --velocidad 25
@@ -73,10 +76,95 @@ def gps_con_ruido(ruta: str, semilla: int) -> str:
     return salida
 
 
+FLOTA_VERSION = "flota-1"   # cambiar si cambia el simulador, para regenerar los videos
+
+
+def preparar_flota() -> list:
+    """Tres patrullas simuladas sobre Paseo de la Reforma (CDMX).
+
+    PT-01 y PT-03 pasan por el mismo tramo (mismos baches) con distinta velocidad,
+    posición en el carril y error de GPS: el tablero debe juntar sus reportes.
+    PT-02 va por otro tramo con otros baches.
+    """
+    from sih.gps import desplazar, rumbo_entre
+
+    angel, colon, caballito = (19.42700, -99.16771), (19.43308, -99.15481), (19.43609, -99.14943)
+    r1 = rumbo_entre(angel[0], angel[1], colon[0], colon[1])
+    r2 = rumbo_entre(colon[0], colon[1], caballito[0], caballito[1])
+    i1 = desplazar(angel[0], angel[1], r1, 60.0, 0.0)
+    i2 = desplazar(colon[0], colon[1], r2, 60.0, 0.0)
+    flota = [
+        {"id": "PT-01", "tramo": "Reforma, del Ángel hacia Colón", "inicio": i1, "rumbo": r1,
+         "semilla": 7, "semilla_gps": 101, "lateral": 0.0, "velocidad": 30},
+        {"id": "PT-02", "tramo": "Reforma, de Colón hacia el Caballito", "inicio": i2, "rumbo": r2,
+         "semilla": 21, "semilla_gps": 202, "lateral": -0.4, "velocidad": 35},
+        {"id": "PT-03", "tramo": "Reforma, del Ángel hacia Colón (otra pasada)", "inicio": i1, "rumbo": r1,
+         "semilla": 7, "semilla_gps": 303, "lateral": 0.5, "velocidad": 24},
+    ]
+    pendientes = []
+    for u in flota:
+        u["carpeta"] = os.path.join("sim_flota", u["id"].lower())
+        marca = os.path.join(u["carpeta"], ".version")
+        actual = open(marca).read().strip() if os.path.exists(marca) else ""
+        if os.path.exists(os.path.join(u["carpeta"], "recorrido.mp4")) and actual == FLOTA_VERSION:
+            continue
+        comando = [sys.executable, "herramientas/simular_recorrido.py", "--carpeta", u["carpeta"],
+                   "--lat", "%.7f" % u["inicio"][0], "--lon", "%.7f" % u["inicio"][1],
+                   "--rumbo", "%.2f" % u["rumbo"], "--semilla", str(u["semilla"]),
+                   "--semilla-gps", str(u["semilla_gps"]), "--lateral", str(u["lateral"]),
+                   "--velocidad", str(u["velocidad"]), "--patrulla", u["id"]]
+        pendientes.append((u, marca, subprocess.Popen(comando, stdout=subprocess.DEVNULL)))
+    if pendientes:
+        print("Generando %d videos simulados en paralelo (tarda ~1 min la primera vez)..." % len(pendientes))
+        for u, marca, proc in pendientes:
+            if proc.wait() != 0:
+                sys.exit("Falló la simulación de %s" % u["id"])
+            with open(marca, "w") as f:
+                f.write(FLOTA_VERSION)
+    return flota
+
+
+def correr_flota(flota: list, url: str, rapido: bool) -> None:
+    ancho = 620   # tres ventanas lado a lado caben en una pantalla de 1920 px
+    procesos = []
+    for i, u in enumerate(flota):
+        cfg = os.path.join(CARPETA, "flota_%s.yaml" % u["id"])
+        with open(cfg, "w", encoding="utf-8") as f:
+            f.write("patrulla_id: %s\n"
+                    "calibracion: {archivo: '%s'}\n"
+                    "gps: {fuente: csv}\n"
+                    "reporte: {servidor_url: '%s', carpeta_salida: '%s'}\n"
+                    "pantalla: {mostrar: true, pantalla_completa: false}\n"
+                    % (u["id"], os.path.join(u["carpeta"], "calibracion.json").replace("\\", "/"), url,
+                       os.path.join(CARPETA, "salida_" + u["id"]).replace("\\", "/")))
+        comando = [sys.executable, "patrulla.py", "--config", cfg,
+                   "--video", os.path.join(u["carpeta"], "recorrido.mp4"),
+                   "--gps-csv", os.path.join(u["carpeta"], "recorrido_gps.csv"),
+                   "--detector", "simulado", "--ventana", "%d,%d,%d" % (i * (ancho + 10), 40, ancho),
+                   "--salida-video", os.path.join(CARPETA, "anotado_%s.mp4" % u["id"])]
+        if not rapido:
+            comando.append("--tiempo-real")
+        print("%s: %s" % (u["id"], u["tramo"]))
+        procesos.append(subprocess.Popen(comando))
+    for proc in procesos:
+        proc.wait()
+
+    try:
+        import json
+
+        with urllib.request.urlopen(url + "/api/baches", timeout=5) as r:
+            baches = json.load(r)
+        dobles = sum(1 for b in baches if b["confirmaciones"] > 1)
+        print("\nEn el tablero: %d baches, %d confirmados por más de una patrulla." % (len(baches), dobles))
+    except OSError:
+        pass
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Demo visual del sistema")
     p.add_argument("--video", help="video a procesar")
     p.add_argument("--simulador", action="store_true", help="usar el recorrido de herramientas/simular_recorrido.py")
+    p.add_argument("--flota", action="store_true", help="3 patrullas simuladas al mismo tiempo, con 3 videos")
     p.add_argument("--gps-csv", help="log de GPS real; si no, se simula")
     p.add_argument("--ruta", default=RUTA_POR_OMISION, help='ruta para el GPS simulado: "lat,lon;lat,lon"')
     p.add_argument("--velocidad", type=float, default=30.0, help="km/h del GPS simulado")
@@ -94,7 +182,13 @@ def main() -> None:
     os.makedirs(CARPETA, exist_ok=True)
     detector = "yolo"
 
-    if args.simulador:
+    flota = None
+    if args.flota:
+        if args.video:
+            sys.exit("--flota usa videos simulados; no se combina con --video")
+        flota = preparar_flota()
+        video = calibracion = gps_csv = None
+    elif args.simulador:
         marca = "sim/.version"
         version = "reforma-1"   # cambiar si cambia el simulador, para regenerar el recorrido
         actual = open(marca).read().strip() if os.path.exists(marca) else ""
@@ -136,6 +230,14 @@ def main() -> None:
         print("Tablero en %s" % url)
         if not args.sin_navegador:
             webbrowser.open(url)
+
+        if flota:
+            correr_flota(flota, url, args.rapido)
+            print("Videos anotados en %s (anotado_PT-0X.mp4)" % CARPETA)
+            print("El tablero sigue en %s  -  Ctrl+C para cerrar el servidor." % url)
+            while servidor.poll() is None:
+                time.sleep(1)
+            return
 
         for pasada in range(1, max(1, args.pasadas) + 1):
             # 2) Configuración de esta patrulla.

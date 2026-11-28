@@ -78,6 +78,23 @@ en el mapa (el tablero se actualiza cada 5 s).
 python demo.py --simulador --limpiar --pasadas 2
 ```
 
+**Flotilla de 3 patrullas (3 videos al mismo tiempo):**
+
+```bash
+python demo.py --flota --limpiar
+```
+
+Se abren tres ventanas, una por patrulla, y las tres reportan al mismo tablero:
+
+| Patrulla | Tramo | Qué demuestra |
+|---|---|---|
+| PT-01 | Reforma, del Ángel hacia Colón | Recorrido normal (30 km/h) |
+| PT-02 | Reforma, de Colón hacia el Caballito | Otra calle, otros baches (35 km/h) |
+| PT-03 | Mismo tramo que PT-01 | Otra velocidad, otra posición en el carril y otro error de GPS: el tablero junta sus reportes con los de PT-01 |
+
+Al final el tablero muestra 16 baches, 8 de ellos confirmados por dos patrullas.
+La primera vez tarda ~1 min en generar los videos (se guardan en `sim_flota/`).
+
 El recorrido simulado va sobre Paseo de la Reforma (CDMX), saliendo del Ángel.
 Con `--pasadas 2` pasan dos patrullas con distinto error de GPS: el tablero no
 duplica los baches, les suma una confirmación y sube su prioridad.
