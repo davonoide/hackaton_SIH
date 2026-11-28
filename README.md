@@ -1,0 +1,219 @@
+# SIH · Sistema Inteligente de detección de Baches
+
+Las patrullas de tránsito recorren la ciudad todos los días. Con una cámara, un
+GPS y una Jetson Nano, cada unidad detecta los baches del camino, **mide su
+tamaño real** corrigiendo la perspectiva, los **georreferencia** y manda un
+reporte a la dependencia que los repara, sin que nadie tenga que levantar una
+queja.
+
+```
+ PATRULLA (Jetson Nano)                                    SERVIDOR
+ ┌────────┐  ┌──────────┐  ┌──────────────┐  ┌─────────┐    ┌───────────────┐  ┌──────────┐
+ │Cámara  │─▶│ YOLO-seg │─▶│ Homografía   │─▶│ GPS +   │───▶│ Deduplicación │─▶│ Tablero  │
+ │+ GPS   │  │ + tracker│  │ (vista desde │  │ rumbo → │    │ + prioridad   │  │ mapa,    │
+ └────────┘  └──────────┘  │ arriba, m²)  │  │ lat/lon │    └───────────────┘  │ reportes │
+                           └──────────────┘  └─────────┘                       └──────────┘
+```
+
+## Contenido
+
+| Ruta | Qué es |
+|---|---|
+| `calibrar.py` | Calibración táctil: tocas las 4 esquinas de un rectángulo marcado en el piso |
+| `patrulla.py` | Programa de la unidad: detecta, mide, georreferencia y reporta |
+| `sih/geometria.py` | Homografía imagen → piso, medición de área y vista cenital |
+| `sih/gps.py` | Lectura NMEA por puerto serie, logs CSV, interpolación y rumbo |
+| `sih/detector.py` | YOLO-seg + ByteTrack (y un detector simulado para pruebas) |
+| `sih/agregador.py` | Junta las vistas de un mismo bache en un solo reporte |
+| `sih/reporte.py` | Evidencia (foto + vista cenital) y envío con cola sin conexión |
+| `servidor/` | API (FastAPI + SQLite), tablero con mapa y reporte imprimible |
+| `herramientas/` | Simulador, evaluación de error, conversión de GPX, entrenamiento |
+| `jetson/` | Dockerfile, script de arranque y autoinicio para la Jetson Nano |
+
+---
+
+## 1. Prueba rápida en laptop (sin Jetson, sin modelo)
+
+El simulador genera un recorrido con baches de **tamaño conocido**, así puedes
+probar todo el sistema y medir el error antes de tener el hardware.
+
+```bash
+pip install -r requirements.txt
+
+# Genera video, log de GPS, calibración y la "verdad" en sim/
+python3 herramientas/simular_recorrido.py --carpeta sim
+
+# Procesa el recorrido con el detector simulado
+python3 patrulla.py --config sim/patrulla_sim.yaml --detector simulado \
+    --sin-pantalla --sin-servidor --salida-video sim/anotado.mp4
+
+# Compara contra la verdad
+python3 herramientas/evaluar.py --carpeta sim
+```
+
+Resultado con la semilla por omisión (8 baches, GPS con ~1.5 m de error):
+
+```
+Detectados: 8 de 8   (reportes sin pareja / falsos positivos: 0)
+Error de área:  mediana 7.2%, máximo 17.2%
+Error de largo: mediana 2.4%, máximo 5.7%
+Error de posición: mediana 1.1 m, máximo 2.4 m
+```
+
+El área sale un poco por debajo porque el detector simulado (un umbral de
+color) pierde el borde difuminado del bache. La geometría por sí sola es exacta
+en el simulador (ver `tests/test_geometria.py`). Con un modelo real el error
+depende de qué tan bien segmente.
+
+## 2. Servidor y tablero
+
+```bash
+uvicorn servidor.app:app --host 0.0.0.0 --port 8000
+```
+
+* `http://localhost:8000/` es el tablero: mapa, lista ordenada por prioridad,
+  botones para marcar *en proceso* / *reparado*, y exportación a CSV.
+* `http://localhost:8000/reporte/<id>` es el reporte imprimible (se guarda como PDF).
+* `http://localhost:8000/docs` es la documentación de la API.
+
+Para llenarlo con el simulador, deja el servidor corriendo y procesa el recorrido
+sin `--sin-servidor`. Si lo corres dos veces verás que el sistema no duplica los
+baches: suma **confirmaciones**.
+
+**Cómo se unen las detecciones:** un reporte a menos de 8 m (`SIH_RADIO_M`) de un
+bache abierto se suma a ese bache. La posición y las medidas se promedian entre
+pasadas. Si el bache ya está *reparado* y lo vuelven a ver, se abre uno nuevo.
+
+**Prioridad** = severidad (1-3) × (1 + 0.5·log₂ confirmaciones) × (1 + días abierto / 7).
+
+## 3. Calibración (una vez por unidad, o si se mueve la cámara)
+
+```
+                ┌───────── 2 m ─────────┐
+                │                       │
+                │                       │  4 m
+                │                       │
+                └───────────────────────┘
+                          ▲
+                          │ distancia (p. ej. 3 m)
+                          │
+                   [ cámara / cofre ]
+```
+
+1. Con la patrulla estacionada en piso plano, marca con cinta un rectángulo de
+   **2 m × 4 m** centrado frente a la unidad (puedes usar otras medidas con
+   `--ancho` y `--largo`).
+2. Mide la **distancia** desde el punto del piso justo debajo de la cámara hasta
+   el borde cercano del rectángulo.
+3. Corre `python3 calibrar.py --distancia 3.0` (en la Jetson: `./jetson/correr.sh python3 calibrar.py --distancia 3.0`).
+4. Toca las 4 esquinas en cualquier orden. Arrástralas para afinarlas; aparece
+   una lupa para hacerlo con precisión.
+5. Revisa que la **rejilla de 1 m** quede sobre el piso y siga las líneas del
+   carril, y con **Cenital** que el rectángulo se vea recto.
+6. Toca **Guardar** (queda en `config/calibracion.json`).
+
+Consejos: entre más grande el rectángulo, más precisa la calibración. La cámara
+debe ir fija (no en una ventosa que se mueva) y el cofre no debe tapar la zona de
+medición. Para probar en laptop: `python3 calibrar.py --distancia 3 --imagen sim/calibracion_piso.jpg --ventana`.
+
+## 4. Jetson Nano
+
+### Hardware sugerido
+
+| Pieza | Notas |
+|---|---|
+| Jetson Nano 4 GB + microSD 64 GB | JetPack 4.6 |
+| Cámara USB 1080p | La más sencilla dentro de Docker. CSI (IMX219) también funciona con `fuente: csi` |
+| GPS USB u-blox (VK-162 / NEO-M8N) | Aparece como `/dev/ttyACM0`. Un NEO-6M con adaptador USB-serie sale como `/dev/ttyUSB0` |
+| Pantalla touch HDMI + USB de 7" | Para calibrar y ver la detección en vivo |
+| Convertidor DC-DC 12 V → 5 V 4 A | Alimentación desde el vehículo (conector barril, jumper J48 puesto) |
+| Soporte rígido para la cámara | Si la cámara se mueve hay que recalibrar |
+
+### Por qué Docker
+
+La Nano original solo soporta JetPack 4 (Ubuntu 18.04, Python 3.6), y Ultralytics
+necesita Python 3.8 o más. Ultralytics publica un contenedor para JetPack 4 que
+resuelve eso. Todo el código de la patrulla es compatible con Python 3.8.
+(Con una **Jetson Orin Nano** y JetPack 6 se instala directo con pip, sin Docker.)
+
+```bash
+git clone https://github.com/davonoide/hackaton_SIH.git && cd hackaton_SIH
+sudo docker build -t sih-patrulla jetson/
+./jetson/correr.sh python3 calibrar.py --distancia 3.0
+./jetson/correr.sh python3 patrulla.py
+```
+
+Edita `config/patrulla.yaml`: puerto del GPS, URL del servidor, ruta del modelo.
+
+### Acelerar con TensorRT (en la propia Jetson)
+
+Los modelos TensorRT se compilan para el equipo donde van a correr, así que la
+exportación se hace en la Nano (tarda varios minutos):
+
+```bash
+./jetson/correr.sh yolo export model=modelos/baches-seg.pt format=engine half=True imgsz=640
+# luego en config/patrulla.yaml:  modelo: modelos/baches-seg.engine
+```
+
+Si va lento, baja `tamano_imagen` a 480 o 416, o usa `cada_n_cuadros: 2`.
+
+### Arranque automático
+
+Copia `jetson/sih-patrulla.desktop` a `~/.config/autostart/`; la patrulla
+arranca al iniciar sesión y deja el log en `~/sih-patrulla.log`.
+
+## 5. Probar con un video de celular
+
+1. Graba con el celular fijo en el parabrisas mientras una app de GPS (p. ej.
+   *GPS Logger*) guarda un GPX.
+2. Calibra con una foto tomada desde la **misma posición**: `python3 calibrar.py --imagen foto.jpg --distancia 3`.
+3. Convierte el GPX: `python3 herramientas/gpx_a_csv.py --gpx ruta.gpx --inicio-video <hora ISO> --salida ruta.csv`
+   (la hora de inicio sale de `ffprobe -show_entries format_tags=creation_time video.mp4`).
+4. `python3 patrulla.py --video video.mp4 --gps-csv ruta.csv --modelo modelos/baches-seg.pt`
+
+Para la demo con el jurado vale mucho medir 3 o 4 baches reales con cinta
+métrica, ponerlos en un CSV (`id,lat,lon,area_m2,largo_m,ancho_m`) y correr
+`herramientas/evaluar.py --verdad medidos.csv --reportes datos/reportes.jsonl`.
+
+## 6. Entrenar el modelo
+
+Se necesita un modelo de **segmentación** (máscara del bache), no solo cajas,
+para poder medir el área. En Roboflow Universe hay varios datasets públicos de
+*pothole segmentation*; descárgalos en formato YOLO segmentation y entrena
+(en Colab con GPU tarda poco):
+
+```bash
+python3 herramientas/entrenar.py --datos datasets/baches/data.yaml --modelo yolo11n-seg.pt
+```
+
+Recomendación fuerte: agrega fotos de calles locales y etiqueta **topes,
+coladeras y parches** como clases aparte. Son los falsos positivos más comunes;
+la patrulla solo reporta las clases listadas en `clases_bache`.
+
+## 7. Precisión y limitaciones
+
+* **Piso plano.** La homografía supone que el pavimento es un plano. Por eso solo
+  se mide entre 3 y 12 m (`zona_min_m`, `zona_max_m`) y las medidas finales son
+  la mediana de las 5 vistas más cercanas.
+* **Cabeceo del vehículo.** Al frenar o en topes cambia el ángulo de la cámara;
+  el uso de la mediana de varias vistas amortigua ese ruido. Una mejora natural
+  es agregar una IMU (MPU-6050) para corregir el ángulo cuadro por cuadro.
+* **Profundidad.** Con una sola cámara no se mide la profundidad de forma
+  confiable; la severidad se basa en área y largo.
+* **GPS.** Un GPS de celular o u-blox tiene unos metros de error. La posición
+  final es la mediana de todas las vistas del bache, y el servidor promedia entre
+  pasadas.
+* **Privacidad.** Solo se guarda un recorte del pavimento alrededor del bache y
+  su vista cenital, no el cuadro completo (sin caras ni placas).
+
+## 8. Pruebas
+
+```bash
+python3 -m pytest -q
+```
+
+## Ideas siguientes
+
+* Marcar como "posiblemente reparado" cuando varias patrullas pasan por el punto y ya no lo detectan.
+* IMU para corregir el cabeceo y detectar el golpe del bache (severidad por profundidad).
+* Integración con el sistema de órdenes de trabajo de la dependencia (la API ya da CSV y GeoJSON).

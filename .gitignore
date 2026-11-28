@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datos generados
+datos/
+sim/
+servidor/datos/
+runs/
+datasets/
+
+# Modelos (pesan mucho; compártelos aparte)
+modelos/*.pt
+modelos/*.engine
+modelos/*.onnx
+*.pt
+*.engine
+
+# Calibración de cada unidad
+config/calibracion.json
+config/calibracion.jpg

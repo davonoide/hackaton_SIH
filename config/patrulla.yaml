@@ -1,0 +1,65 @@
+# Configuración de la unidad (patrulla). Lo que no pongas aquí toma el valor
+# por omisión de sih/config.py.
+
+patrulla_id: "PT-001"
+
+camara:
+  # usb     -> webcam USB (lo más sencillo, funciona dentro de Docker)
+  # csi     -> cámara CSI de la Jetson (IMX219) vía GStreamer
+  # archivo -> video grabado (o usa --video en la línea de comandos)
+  fuente: usb
+  indice_usb: 0
+  sensor_id: 0
+  ancho: 1280
+  alto: 720
+  fps: 30
+  flip: 0            # 2 = girar 180° si la cámara va de cabeza
+
+gps:
+  # serial  -> módulo GPS NMEA (u-blox USB suele ser /dev/ttyACM0;
+  #            adaptador USB-serie con NEO-6M suele ser /dev/ttyUSB0)
+  # csv     -> log t,lat,lon[,rumbo,velocidad_kmh] (o usa --gps-csv)
+  # ninguno -> sin georreferencia
+  fuente: serial
+  puerto: /dev/ttyACM0
+  baudios: 9600
+  velocidad_min_rumbo_kmh: 5    # debajo de esto el rumbo del GPS no es confiable
+  log_nmea: datos/gps.nmea      # guarda el NMEA crudo (útil para reprocesar)
+  # Posición de la antena respecto a la cámara, en metros
+  antena_adelante_de_camara_m: 0.0
+  antena_derecha_de_camara_m: 0.0
+
+calibracion:
+  archivo: config/calibracion.json
+
+deteccion:
+  # En la Jetson usa el .engine exportado con TensorRT (ver README)
+  modelo: modelos/baches-seg.pt
+  confianza: 0.35
+  tamano_imagen: 640            # baja a 480 o 416 si va lento en la Nano
+  clases_bache: [pothole, potholes, bache]
+  tracker: bytetrack.yaml
+  cada_n_cuadros: 1             # 2 = procesa uno de cada dos cuadros
+
+medicion:
+  zona_min_m: 3.0               # solo se mide entre estas distancias,
+  zona_max_m: 12.0              # donde la homografía es más precisa
+  margen_borde_px: 8
+  cuadros_para_cerrar: 15       # cuadros sin ver el bache para darlo por terminado
+  min_observaciones: 3
+  mejores_k: 5                  # mediana de las k mediciones más cercanas
+
+severidad:
+  leve_max_m2: 0.10
+  moderado_max_m2: 0.50
+  grave_largo_m: 1.0
+
+reporte:
+  servidor_url: http://192.168.1.10:8000   # vacío = solo guarda local
+  carpeta_salida: datos
+  timeout_s: 5
+  reintentar_cada_s: 30
+
+pantalla:
+  mostrar: true
+  pantalla_completa: true

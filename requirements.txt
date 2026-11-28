@@ -1,0 +1,16 @@
+# Laptop / servidor (Python 3.8+).
+# En la Jetson Nano NO uses este archivo: usa el contenedor de jetson/Dockerfile.
+
+# Patrulla y herramientas
+numpy
+opencv-python
+pyyaml
+pyserial
+ultralytics          # solo si vas a correr YOLO (no hace falta para el simulador)
+
+# Servidor
+fastapi
+uvicorn[standard]
+
+# Pruebas
+pytest
