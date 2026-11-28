@@ -20,3 +20,9 @@ modelos/*.onnx
 # Calibración de cada unidad
 config/calibracion.json
 config/calibracion.jpg
+
+# Videos de prueba (pesan mucho para GitHub)
+videos/
+*.mp4
+*.avi
+*.mov
