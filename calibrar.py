@@ -32,7 +32,7 @@ from sih.camara import abrir_camara
 from sih.config import cargar_config
 from sih.geometria import Calibracion, lineas_rejilla, ordenar_esquinas, vista_cenital
 
-VENTANA = "SIH - Calibracion"
+VENTANA = "Bacheneitor - Calibracion"
 ALTO_BARRA = 90
 RADIO_TOQUE = 45
 NOMBRES = ["lejos izq", "lejos der", "cerca der", "cerca izq"]

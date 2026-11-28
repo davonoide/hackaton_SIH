@@ -1,4 +1,4 @@
-# SIH · Sistema Inteligente de detección de Baches
+# Bacheneitor · Detección automática de baches desde patrullas
 
 Las patrullas de tránsito recorren la ciudad todos los días. Con una cámara, un
 GPS y una Jetson Nano, cada unidad detecta los baches del camino, **mide su
@@ -193,7 +193,7 @@ resuelve eso. Todo el código de la patrulla es compatible con Python 3.8.
 
 ```bash
 git clone https://github.com/davonoide/hackaton_SIH.git && cd hackaton_SIH
-sudo docker build -t sih-patrulla jetson/
+sudo docker build -t bacheneitor jetson/
 ./jetson/correr.sh python3 calibrar.py --distancia 3.0
 ./jetson/correr.sh python3 patrulla.py
 ```
@@ -214,8 +214,8 @@ Si va lento, baja `tamano_imagen` a 480 o 416, o usa `cada_n_cuadros: 2`.
 
 ### Arranque automático
 
-Copia `jetson/sih-patrulla.desktop` a `~/.config/autostart/`; la patrulla
-arranca al iniciar sesión y deja el log en `~/sih-patrulla.log`.
+Copia `jetson/bacheneitor.desktop` a `~/.config/autostart/`; la patrulla
+arranca al iniciar sesión y deja el log en `~/bacheneitor.log`.
 
 ## 5. Probar con un video de celular
 

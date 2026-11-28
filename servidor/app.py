@@ -1,4 +1,4 @@
-"""API y tablero para la dependencia que repara los baches.
+"""Bacheneitor: API y tablero para la dependencia que repara los baches.
 
 Correr desde la raíz del repositorio:
     uvicorn servidor.app:app --host 0.0.0.0 --port 8000
@@ -31,7 +31,7 @@ RADIO_M = float(os.environ.get("SIH_RADIO_M", "8"))
 os.makedirs(CARPETA_IMG, exist_ok=True)
 logica.conectar(RUTA_DB).close()   # crea las tablas al arrancar
 
-app = FastAPI(title="SIH - Baches", description="Reportes de baches detectados por patrullas")
+app = FastAPI(title="Bacheneitor", description="Reportes de baches detectados por patrullas")
 app.mount("/imagenes", StaticFiles(directory=CARPETA_IMG), name="imagenes")
 app.mount("/static", StaticFiles(directory=os.path.join(AQUI, "static")), name="static")
 
@@ -168,7 +168,7 @@ def reporte_html(b: dict) -> str:
 </style></head><body>
 <button onclick="window.print()">Imprimir / guardar PDF</button>
 <h1>Reporte de bache #{id}</h1>
-<p class="sub">Generado automáticamente por el Sistema Inteligente de detección de Baches (SIH)</p>
+<p class="sub">Generado automáticamente por Bacheneitor, detección de baches desde patrullas</p>
 <p><span class="sev {sev}">{sev}</span> &nbsp; Prioridad <b>{prio}</b> &nbsp; Estado: <b>{estado}</b></p>
 <table>
  <tr><th>Coordenadas</th><td>{lat:.7f}, {lon:.7f} — <a href="{maps}">Google Maps</a> · <a href="{osm}">OpenStreetMap</a></td></tr>

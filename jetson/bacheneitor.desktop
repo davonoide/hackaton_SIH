@@ -3,6 +3,6 @@
 # patrulla arranque sola al prender (con la sesión gráfica iniciada).
 # Ajusta la ruta del repositorio si lo clonaste en otro lado.
 Type=Application
-Name=SIH Patrulla
-Exec=bash -c "sleep 10 && cd $HOME/hackaton_SIH && ./jetson/correr.sh python3 patrulla.py >> $HOME/sih-patrulla.log 2>&1"
+Name=Bacheneitor
+Exec=bash -c "sleep 10 && cd $HOME/hackaton_SIH && ./jetson/correr.sh python3 patrulla.py >> $HOME/bacheneitor.log 2>&1"
 X-GNOME-Autostart-enabled=true
