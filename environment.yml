@@ -1,0 +1,26 @@
+# Entorno de conda para laptop (desarrollo, simulador, entrenamiento y servidor).
+# En la Jetson Nano no se usa: ahí va el contenedor de jetson/Dockerfile.
+#
+#   conda env create -f environment.yml
+#   conda activate sih
+#
+# Para actualizarlo después de cambiar este archivo:
+#   conda env update -f environment.yml --prune
+name: sih
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  # Todo lo demás va por pip: ultralytics instala opencv-python y torch desde
+  # pip, y mezclarlos con los paquetes de conda suele causar conflictos.
+  - pip:
+      - numpy
+      - opencv-python
+      - pyyaml
+      - pyserial
+      - ultralytics
+      - huggingface_hub
+      - fastapi
+      - uvicorn[standard]
+      - pytest

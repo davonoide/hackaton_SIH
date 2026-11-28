@@ -38,7 +38,8 @@ El simulador genera un recorrido con baches de **tamaño conocido**, así puedes
 probar todo el sistema y medir el error antes de tener el hardware.
 
 ```bash
-pip install -r requirements.txt
+conda env create -f environment.yml    # o: pip install -r requirements.txt
+conda activate sih
 
 # Genera video, log de GPS, calibración y la "verdad" en sim/
 python3 herramientas/simular_recorrido.py --carpeta sim
