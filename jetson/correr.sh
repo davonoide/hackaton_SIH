@@ -7,7 +7,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-IMAGEN="${SIH_IMAGEN:-bacheneitor}"
+IMAGEN="${SIH_IMAGEN:-bachenator}"
 
 # Permite que el contenedor dibuje en la pantalla touch.
 export DISPLAY="${DISPLAY:-:0}"

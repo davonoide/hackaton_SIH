@@ -33,7 +33,7 @@ from sih.reporte import Emisor, construir_payload
 from sih.visual import dibujar_vivo
 
 log = logging.getLogger("patrulla")
-VENTANA = "Bacheneitor -"
+VENTANA = "Bachenator -"
 
 
 def main() -> None:

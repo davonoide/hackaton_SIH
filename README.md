@@ -1,4 +1,4 @@
-# Bacheneitor · Detección automática de baches desde patrullas
+# Bachenator · Detección automática de baches desde patrullas
 
 Las patrullas de tránsito recorren la ciudad todos los días. Con una cámara, un
 GPS y una Jetson Nano, cada unidad detecta los baches del camino, **mide su
@@ -210,7 +210,7 @@ resuelve eso. Todo el código de la patrulla es compatible con Python 3.8.
 
 ```bash
 git clone https://github.com/davonoide/hackaton_SIH.git && cd hackaton_SIH
-sudo docker build -t bacheneitor jetson/
+sudo docker build -t bachenator jetson/
 ./jetson/correr.sh python3 calibrar.py --distancia 3.0
 ./jetson/correr.sh python3 patrulla.py
 ```
@@ -231,8 +231,8 @@ Si va lento, baja `tamano_imagen` a 480 o 416, o usa `cada_n_cuadros: 2`.
 
 ### Arranque automático
 
-Copia `jetson/bacheneitor.desktop` a `~/.config/autostart/`; la patrulla
-arranca al iniciar sesión y deja el log en `~/bacheneitor.log`.
+Copia `jetson/bachenator.desktop` a `~/.config/autostart/`; la patrulla
+arranca al iniciar sesión y deja el log en `~/bachenator.log`.
 
 ## 5. Probar con un video de celular
 
