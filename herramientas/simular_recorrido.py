@@ -117,9 +117,11 @@ class Escena:
 def main() -> None:
     p = argparse.ArgumentParser(description="Simulador de recorrido con baches")
     p.add_argument("--carpeta", default="sim")
-    p.add_argument("--lat", type=float, default=19.432608, help="inicio (por omisión, Zócalo CDMX)")
-    p.add_argument("--lon", type=float, default=-99.133209)
-    p.add_argument("--rumbo", type=float, default=35.0, help="dirección de la calle (grados)")
+    # Por omisión: Paseo de la Reforma (CDMX), saliendo de la glorieta del Ángel
+    # hacia la de Colón, para que los baches caigan sobre la avenida en el mapa.
+    p.add_argument("--lat", type=float, default=19.427241, help="inicio del recorrido")
+    p.add_argument("--lon", type=float, default=-99.167198)
+    p.add_argument("--rumbo", type=float, default=63.4, help="dirección de la calle (grados)")
     p.add_argument("--velocidad", type=float, default=30.0, help="km/h")
     p.add_argument("--baches", type=int, default=8)
     p.add_argument("--fps", type=int, default=15)

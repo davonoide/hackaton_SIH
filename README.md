@@ -75,8 +75,12 @@ en el mapa (el tablero se actualiza cada 5 s).
 **Con el simulador (no necesita modelo):**
 
 ```bash
-python demo.py --simulador --limpiar
+python demo.py --simulador --limpiar --pasadas 2
 ```
+
+El recorrido simulado va sobre Paseo de la Reforma (CDMX), saliendo del Ángel.
+Con `--pasadas 2` pasan dos patrullas con distinto error de GPS: el tablero no
+duplica los baches, les suma una confirmación y sube su prioridad.
 
 **Con un video de baches real:**
 

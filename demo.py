@@ -48,6 +48,31 @@ def esperar_servidor(url: str, segundos: float = 20.0) -> bool:
     return False
 
 
+def gps_con_ruido(ruta: str, semilla: int) -> str:
+    """Copia del log de GPS con otro error de unos metros (otra patrulla, otro receptor)."""
+    import csv
+    import random
+
+    from sih.gps import desplazar
+
+    rng = random.Random(semilla)
+    salida = os.path.join(CARPETA, "gps_patrulla_%d.csv" % semilla)
+    with open(ruta, newline="") as f:
+        filas = list(csv.DictReader(f))
+    norte = rng.uniform(-2.5, 2.5)
+    este = rng.uniform(-2.5, 2.5)
+    with open(salida, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(filas[0].keys()))
+        w.writeheader()
+        for fila in filas:
+            norte = 0.8 * norte + rng.gauss(0, 0.8)
+            este = 0.8 * este + rng.gauss(0, 0.8)
+            lat, lon = desplazar(float(fila["lat"]), float(fila["lon"]), 0.0, norte, este)
+            fila["lat"], fila["lon"] = "%.7f" % lat, "%.7f" % lon
+            w.writerow(fila)
+    return salida
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Demo visual del sistema")
     p.add_argument("--video", help="video a procesar")
@@ -59,6 +84,8 @@ def main() -> None:
     p.add_argument("--calibracion", default="config/calibracion.json")
     p.add_argument("--puerto", type=int, default=8000)
     p.add_argument("--limpiar", action="store_true", help="borrar los reportes de demos anteriores")
+    p.add_argument("--pasadas", type=int, default=1,
+                   help="simular N patrullas pasando por la misma calle (muestra las confirmaciones)")
     p.add_argument("--rapido", action="store_true", help="no esperar a la velocidad real del video")
     p.add_argument("--sin-navegador", action="store_true")
     args = p.parse_args()
@@ -68,9 +95,14 @@ def main() -> None:
     detector = "yolo"
 
     if args.simulador:
-        if not os.path.exists("sim/recorrido.mp4"):
+        marca = "sim/.version"
+        version = "reforma-1"   # cambiar si cambia el simulador, para regenerar el recorrido
+        actual = open(marca).read().strip() if os.path.exists(marca) else ""
+        if not os.path.exists("sim/recorrido.mp4") or actual != version:
             print("Generando el recorrido simulado (tarda ~30 s)...")
             subprocess.run([sys.executable, "herramientas/simular_recorrido.py", "--carpeta", "sim"], check=True)
+            with open(marca, "w") as f:
+                f.write(version)
         video, calibracion, detector = "sim/recorrido.mp4", "sim/calibracion.json", "simulado"
         gps_csv = args.gps_csv or "sim/recorrido_gps.csv"
     else:
@@ -105,25 +137,31 @@ def main() -> None:
         if not args.sin_navegador:
             webbrowser.open(url)
 
-        # 2) Configuración de la patrulla para la demo.
-        cfg = os.path.join(CARPETA, "demo.yaml")
-        with open(cfg, "w", encoding="utf-8") as f:
-            f.write("patrulla_id: DEMO-01\n"
-                    "calibracion: {archivo: '%s'}\n"
-                    "gps: {fuente: csv}\n"
-                    "reporte: {servidor_url: '%s', carpeta_salida: '%s'}\n"
-                    "pantalla: {mostrar: true, pantalla_completa: false}\n"
-                    % (calibracion.replace("\\", "/"), url, os.path.join(CARPETA, "salida").replace("\\", "/")))
+        for pasada in range(1, max(1, args.pasadas) + 1):
+            # 2) Configuración de esta patrulla.
+            patrulla_id = "PT-%02d" % pasada
+            cfg = os.path.join(CARPETA, "demo_%d.yaml" % pasada)
+            with open(cfg, "w", encoding="utf-8") as f:
+                f.write("patrulla_id: %s\n"
+                        "calibracion: {archivo: '%s'}\n"
+                        "gps: {fuente: csv}\n"
+                        "reporte: {servidor_url: '%s', carpeta_salida: '%s'}\n"
+                        "pantalla: {mostrar: true, pantalla_completa: false}\n"
+                        % (patrulla_id, calibracion.replace("\\", "/"), url,
+                           os.path.join(CARPETA, "salida").replace("\\", "/")))
 
-        # 3) Patrulla con ventana de video.
-        comando = [sys.executable, "patrulla.py", "--config", cfg, "--video", video, "--gps-csv", gps_csv,
-                   "--detector", detector, "--salida-video", os.path.join(CARPETA, "anotado.mp4")]
-        if detector == "yolo":
-            comando += ["--modelo", args.modelo]
-        if not args.rapido:
-            comando.append("--tiempo-real")
-        print("Reproduciendo %s (q para salir de la ventana)..." % video)
-        subprocess.run(comando)
+            # Cada patrulla "trae" su propio error de GPS.
+            gps_pasada = gps_csv if pasada == 1 else gps_con_ruido(gps_csv, pasada)
+
+            # 3) Patrulla con ventana de video.
+            comando = [sys.executable, "patrulla.py", "--config", cfg, "--video", video, "--gps-csv", gps_pasada,
+                       "--detector", detector, "--salida-video", os.path.join(CARPETA, "anotado.mp4")]
+            if detector == "yolo":
+                comando += ["--modelo", args.modelo]
+            if not args.rapido:
+                comando.append("--tiempo-real")
+            print("Patrulla %s recorriendo %s (q para saltar)..." % (patrulla_id, video))
+            subprocess.run(comando)
 
         print("\nListo. El video anotado quedó en %s" % os.path.join(CARPETA, "anotado.mp4"))
         print("El tablero sigue en %s  -  Ctrl+C para cerrar el servidor." % url)
