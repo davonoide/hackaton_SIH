@@ -7,17 +7,21 @@ Variables de entorno:
     SIH_DB        ruta de la base SQLite      (servidor/datos/sih.db)
     SIH_IMAGENES  carpeta de fotos            (servidor/datos/imagenes)
     SIH_RADIO_M   radio para unir detecciones (8)
+    SIH_TOKEN     si se define, las patrullas deben mandar el encabezado X-Token
+    SIH_DEMO      1 = cargar los baches de la demo si la base está vacía
 """
 
 from __future__ import annotations
 
 import csv
+import hmac
 import html
 import io
+import logging
 import os
 from typing import Iterator, List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -28,8 +32,18 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RUTA_DB = os.environ.get("SIH_DB", os.path.join(AQUI, "datos", "sih.db"))
 CARPETA_IMG = os.environ.get("SIH_IMAGENES", os.path.join(AQUI, "datos", "imagenes"))
 RADIO_M = float(os.environ.get("SIH_RADIO_M", "8"))
+TOKEN = os.environ.get("SIH_TOKEN", "")
+DEMO = os.environ.get("SIH_DEMO", "") not in ("", "0", "no")
 os.makedirs(CARPETA_IMG, exist_ok=True)
-logica.conectar(RUTA_DB).close()   # crea las tablas al arrancar
+
+_con = logica.conectar(RUTA_DB)   # crea las tablas al arrancar
+if DEMO:
+    from .semilla import cargar_demo
+
+    cargadas = cargar_demo(_con, CARPETA_IMG)
+    if cargadas:
+        logging.getLogger("bachenator").warning("Demo: %d detecciones cargadas", cargadas)
+_con.close()
 
 app = FastAPI(title="Bachenator", description="Reportes de baches detectados por patrullas")
 app.mount("/imagenes", StaticFiles(directory=CARPETA_IMG), name="imagenes")
@@ -76,8 +90,15 @@ def tablero():
     return FileResponse(os.path.join(AQUI, "static", "index.html"))
 
 
+@app.get("/api/info")
+def info():
+    return {"nombre": "Bachenator", "demo": DEMO, "token_requerido": bool(TOKEN)}
+
+
 @app.post("/api/detecciones", status_code=201)
-def recibir_deteccion(det: DeteccionIn, con=Depends(db)):
+def recibir_deteccion(det: DeteccionIn, request: Request, con=Depends(db)):
+    if TOKEN and not hmac.compare_digest(request.headers.get("x-token", ""), TOKEN):
+        raise HTTPException(401, "Falta el encabezado X-Token correcto")
     try:
         return logica.registrar_deteccion(con, _dict(det), CARPETA_IMG, RADIO_M)
     except ValueError as e:

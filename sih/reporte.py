@@ -91,13 +91,14 @@ class Emisor:
     """Guarda cada reporte en disco y lo manda al servidor en segundo plano."""
 
     def __init__(self, carpeta: str, servidor_url: str = "", timeout_s: float = 5.0,
-                 reintentar_cada_s: float = 30.0):
+                 reintentar_cada_s: float = 30.0, token: str = ""):
         self.carpeta = carpeta
         self.evidencia = os.path.join(carpeta, "evidencia")
         os.makedirs(self.evidencia, exist_ok=True)
         self.ruta_reportes = os.path.join(carpeta, "reportes.jsonl")
         self.ruta_pendientes = os.path.join(carpeta, "pendientes.jsonl")
         self.url = servidor_url.rstrip("/") if servidor_url else ""
+        self.token = token
         self.timeout = timeout_s
         self.reintentar = reintentar_cada_s
         self._cola: "queue.Queue[Optional[Dict]]" = queue.Queue()
@@ -126,12 +127,18 @@ class Emisor:
 
     def _post(self, payload: Dict) -> bool:
         datos = json.dumps(payload).encode("utf-8")
+        encabezados = {"Content-Type": "application/json", "User-Agent": "Bachenator-patrulla"}
+        if self.token:
+            encabezados["X-Token"] = self.token
         req = urllib.request.Request(self.url + "/api/detecciones", data=datos, method="POST",
-                                     headers={"Content-Type": "application/json"})
+                                     headers=encabezados)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 return 200 <= r.status < 300
         except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                log.error("El servidor rechazó el token (X-Token); revisa reporte.token en la config")
+                return False
             if 400 <= e.code < 500:
                 log.error("El servidor rechazó el reporte %s (%s); no se reintentará",
                           payload.get("id"), e.code)

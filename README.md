@@ -158,6 +158,36 @@ pasadas. Si el bache ya está *reparado* y lo vuelven a ver, se abre uno nuevo.
 
 **Prioridad** = severidad (1-3) × (1 + 0.5·log₂ confirmaciones) × (1 + días abierto / 7).
 
+## 2b. Publicar la aplicación gratis (URL pública)
+
+El servidor y el tablero se pueden hospedar gratis en **Render**, directo desde
+este repositorio de GitHub y sin tarjeta:
+
+1. Entra a https://render.com e inicia sesión con tu cuenta de GitHub.
+2. **New → Blueprint** y elige este repositorio. Render lee `render.yaml` y crea
+   el servicio `bachenator` en el plan gratuito.
+3. Espera a que termine el despliegue (unos minutos). La URL queda como
+   `https://bachenator.onrender.com` (o parecida; Render la muestra arriba).
+
+Qué hay que saber del plan gratuito:
+* Se duerme tras 15 min sin visitas y tarda ~1 min en despertar. Ábrela un par
+  de minutos antes de presentar.
+* El disco se borra al reiniciar. Con `SIH_DEMO=1` (ya configurado) el servidor
+  vuelve a cargar los 16 baches de la demo cada vez que arranca.
+* Para recibir reportes nuevos se pide una contraseña (`SIH_TOKEN`). Render la
+  genera sola: está en el servicio, pestaña **Environment**.
+
+Para que las 3 patrullas simuladas reporten **en vivo** a la URL pública:
+
+```bash
+python demo.py --flota --servidor https://bachenator.onrender.com --token <SIH_TOKEN>
+```
+
+Sin dinero ni cuenta extra también puedes exponer tu laptop mientras presentas
+con un túnel de Cloudflare: corre `python demo.py --flota` y, en otra terminal,
+`cloudflared tunnel --url http://localhost:8000`. Te da una URL
+`https://...trycloudflare.com` que funciona mientras la laptop esté prendida.
+
 ## 3. Calibración (una vez por unidad, o si se mueve la cámara)
 
 ```

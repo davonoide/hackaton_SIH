@@ -22,7 +22,7 @@ POR_OMISION: Dict[str, Any] = {
     "medicion": {"zona_min_m": 3.0, "zona_max_m": 12.0, "margen_borde_px": 8,
                  "cuadros_para_cerrar": 15, "min_observaciones": 3, "mejores_k": 5},
     "severidad": {"leve_max_m2": 0.10, "moderado_max_m2": 0.50, "grave_largo_m": 1.0},
-    "reporte": {"servidor_url": "", "carpeta_salida": "datos", "timeout_s": 5.0,
+    "reporte": {"servidor_url": "", "token": "", "carpeta_salida": "datos", "timeout_s": 5.0,
                 "reintentar_cada_s": 30.0},
     "pantalla": {"mostrar": True, "pantalla_completa": False},
 }

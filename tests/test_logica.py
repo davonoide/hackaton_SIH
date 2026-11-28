@@ -74,3 +74,14 @@ def test_prioridad_y_orden(con, tmp_path):
 def test_sin_coordenadas(con, tmp_path):
     with pytest.raises(ValueError):
         logica.registrar_deteccion(con, det(None, None), str(tmp_path))
+
+
+def test_semilla_demo(con, tmp_path):
+    from servidor.semilla import cargar_demo
+
+    n = cargar_demo(con, str(tmp_path / "img"))
+    assert n > 0
+    baches = logica.listar_baches(con)
+    assert len(baches) == 16
+    assert sum(b["confirmaciones"] > 1 for b in baches) == 8
+    assert cargar_demo(con, str(tmp_path / "img")) == 0   # no duplica si ya hay datos

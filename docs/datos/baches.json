@@ -1,0 +1,282 @@
+[
+ {
+  "id": 2,
+  "lat": 19.4273728,
+  "lon": -99.1669528,
+  "area_m2": 0.7,
+  "largo_m": 0.992,
+  "ancho_m": 0.952,
+  "severidad": "grave",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 4.5,
+  "estado": "pendiente",
+  "imagen": "img/baches/b2_imagen.jpg",
+  "cenital": "img/baches/b2_cenital.jpg"
+ },
+ {
+  "id": 4,
+  "lat": 19.4274028,
+  "lon": -99.1668635,
+  "area_m2": 0.672,
+  "largo_m": 0.962,
+  "ancho_m": 0.937,
+  "severidad": "grave",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 4.5,
+  "estado": "pendiente",
+  "imagen": "img/baches/b4_imagen.jpg",
+  "cenital": "img/baches/b4_cenital.jpg"
+ },
+ {
+  "id": 16,
+  "lat": 19.4277378,
+  "lon": -99.1661253,
+  "area_m2": 0.585,
+  "largo_m": 0.976,
+  "ancho_m": 0.8,
+  "severidad": "grave",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 4.5,
+  "estado": "pendiente",
+  "imagen": "img/baches/b16_imagen.jpg",
+  "cenital": "img/baches/b16_cenital.jpg"
+ },
+ {
+  "id": 7,
+  "lat": 19.4275312,
+  "lon": -99.1666123,
+  "area_m2": 0.373,
+  "largo_m": 1.141,
+  "ancho_m": 0.47,
+  "severidad": "grave",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 4.5,
+  "estado": "pendiente",
+  "imagen": "img/baches/b7_imagen.jpg",
+  "cenital": "img/baches/b7_cenital.jpg"
+ },
+ {
+  "id": 1,
+  "lat": 19.4335182,
+  "lon": -99.1540742,
+  "area_m2": 0.504,
+  "largo_m": 0.889,
+  "ancho_m": 0.798,
+  "severidad": "grave",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 3.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b1_imagen.jpg",
+  "cenital": "img/baches/b1_cenital.jpg"
+ },
+ {
+  "id": 9,
+  "lat": 19.4275589,
+  "lon": -99.1664931,
+  "area_m2": 0.35,
+  "largo_m": 0.73,
+  "ancho_m": 0.677,
+  "severidad": "moderado",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 3.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b9_imagen.jpg",
+  "cenital": "img/baches/b9_cenital.jpg"
+ },
+ {
+  "id": 6,
+  "lat": 19.4274564,
+  "lon": -99.166756,
+  "area_m2": 0.345,
+  "largo_m": 0.75,
+  "ancho_m": 0.667,
+  "severidad": "moderado",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 3.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b6_imagen.jpg",
+  "cenital": "img/baches/b6_cenital.jpg"
+ },
+ {
+  "id": 3,
+  "lat": 19.4335691,
+  "lon": -99.1539598,
+  "area_m2": 0.307,
+  "largo_m": 1.061,
+  "ancho_m": 0.384,
+  "severidad": "grave",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 3.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b3_imagen.jpg",
+  "cenital": "img/baches/b3_cenital.jpg"
+ },
+ {
+  "id": 14,
+  "lat": 19.4276848,
+  "lon": -99.166266,
+  "area_m2": 0.213,
+  "largo_m": 0.957,
+  "ancho_m": 0.297,
+  "severidad": "moderado",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 3.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b14_imagen.jpg",
+  "cenital": "img/baches/b14_cenital.jpg"
+ },
+ {
+  "id": 12,
+  "lat": 19.4276236,
+  "lon": -99.1663816,
+  "area_m2": 0.103,
+  "largo_m": 0.489,
+  "ancho_m": 0.31,
+  "severidad": "moderado",
+  "confirmaciones": 2,
+  "patrullas": [
+   "PT-01",
+   "PT-03"
+  ],
+  "prioridad": 3.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b12_imagen.jpg",
+  "cenital": "img/baches/b12_cenital.jpg"
+ },
+ {
+  "id": 15,
+  "lat": 19.4339978,
+  "lon": -99.153157,
+  "area_m2": 0.495,
+  "largo_m": 0.898,
+  "ancho_m": 0.795,
+  "severidad": "moderado",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 2.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b15_imagen.jpg",
+  "cenital": "img/baches/b15_cenital.jpg"
+ },
+ {
+  "id": 10,
+  "lat": 19.4337927,
+  "lon": -99.1535309,
+  "area_m2": 0.456,
+  "largo_m": 0.923,
+  "ancho_m": 0.668,
+  "severidad": "moderado",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 2.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b10_imagen.jpg",
+  "cenital": "img/baches/b10_cenital.jpg"
+ },
+ {
+  "id": 5,
+  "lat": 19.4336616,
+  "lon": -99.1538041,
+  "area_m2": 0.341,
+  "largo_m": 0.989,
+  "ancho_m": 0.46,
+  "severidad": "moderado",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 2.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b5_imagen.jpg",
+  "cenital": "img/baches/b5_cenital.jpg"
+ },
+ {
+  "id": 11,
+  "lat": 19.4338554,
+  "lon": -99.1534078,
+  "area_m2": 0.289,
+  "largo_m": 0.887,
+  "ancho_m": 0.454,
+  "severidad": "moderado",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 2.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b11_imagen.jpg",
+  "cenital": "img/baches/b11_cenital.jpg"
+ },
+ {
+  "id": 8,
+  "lat": 19.4337413,
+  "lon": -99.1536378,
+  "area_m2": 0.267,
+  "largo_m": 0.634,
+  "ancho_m": 0.577,
+  "severidad": "moderado",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 2.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b8_imagen.jpg",
+  "cenital": "img/baches/b8_cenital.jpg"
+ },
+ {
+  "id": 13,
+  "lat": 19.4339094,
+  "lon": -99.1532987,
+  "area_m2": 0.253,
+  "largo_m": 0.76,
+  "ancho_m": 0.426,
+  "severidad": "moderado",
+  "confirmaciones": 1,
+  "patrullas": [
+   "PT-02"
+  ],
+  "prioridad": 2.0,
+  "estado": "pendiente",
+  "imagen": "img/baches/b13_imagen.jpg",
+  "cenital": "img/baches/b13_cenital.jpg"
+ }
+]

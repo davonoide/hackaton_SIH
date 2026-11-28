@@ -14,6 +14,9 @@ Ejemplos:
   # Flotilla: 3 patrullas simuladas al mismo tiempo, cada una con su video
   python3 demo.py --flota --limpiar
 
+  # Mandar los reportes al servidor publicado (Render) en lugar de uno local
+  python3 demo.py --flota --servidor https://bachenator.onrender.com --token <SIH_TOKEN>
+
   # Con un video real y el modelo descargado
   python3 demo.py --video baches.mp4
   python3 demo.py --video baches.mp4 --ruta "19.4270,-99.1677;19.4331,-99.1548" --velocidad 25
@@ -124,7 +127,7 @@ def preparar_flota() -> list:
     return flota
 
 
-def correr_flota(flota: list, url: str, rapido: bool) -> None:
+def correr_flota(flota: list, url: str, rapido: bool, token: str = "") -> None:
     ancho = 620   # tres ventanas lado a lado caben en una pantalla de 1920 px
     procesos = []
     for i, u in enumerate(flota):
@@ -133,9 +136,9 @@ def correr_flota(flota: list, url: str, rapido: bool) -> None:
             f.write("patrulla_id: %s\n"
                     "calibracion: {archivo: '%s'}\n"
                     "gps: {fuente: csv}\n"
-                    "reporte: {servidor_url: '%s', carpeta_salida: '%s'}\n"
+                    "reporte: {servidor_url: '%s', token: '%s', carpeta_salida: '%s'}\n"
                     "pantalla: {mostrar: true, pantalla_completa: false}\n"
-                    % (u["id"], os.path.join(u["carpeta"], "calibracion.json").replace("\\", "/"), url,
+                    % (u["id"], os.path.join(u["carpeta"], "calibracion.json").replace("\\", "/"), url, token,
                        os.path.join(CARPETA, "salida_" + u["id"]).replace("\\", "/")))
         comando = [sys.executable, "patrulla.py", "--config", cfg,
                    "--video", os.path.join(u["carpeta"], "recorrido.mp4"),
@@ -171,6 +174,8 @@ def main() -> None:
     p.add_argument("--modelo", default="modelos/baches-seg.pt")
     p.add_argument("--calibracion", default="config/calibracion.json")
     p.add_argument("--puerto", type=int, default=8000)
+    p.add_argument("--servidor", help="URL de un servidor ya publicado (no se levanta uno local)")
+    p.add_argument("--token", default=os.environ.get("SIH_TOKEN", ""), help="token del servidor publicado")
     p.add_argument("--limpiar", action="store_true", help="borrar los reportes de demos anteriores")
     p.add_argument("--pasadas", type=int, default=1,
                    help="simular N patrullas pasando por la misma calle (muestra las confirmaciones)")
@@ -214,26 +219,37 @@ def main() -> None:
             gps_csv = os.path.join(CARPETA, "gps_simulado.csv")
             generar_gps(gps_csv, duracion_video(video), args.ruta, args.velocidad)
 
-    # 1) Servidor con su propia base de datos de demo.
-    db = os.path.join(CARPETA, "sih.db")
-    if args.limpiar:
-        for sufijo in ("", "-wal", "-shm"):
-            if os.path.exists(db + sufijo):
-                os.remove(db + sufijo)
-    entorno = dict(os.environ, SIH_DB=db, SIH_IMAGENES=os.path.join(CARPETA, "imagenes"))
-    url = "http://127.0.0.1:%d" % args.puerto
-    servidor = subprocess.Popen([sys.executable, "-m", "uvicorn", "servidor.app:app",
-                                 "--port", str(args.puerto), "--log-level", "warning"], env=entorno)
+    # 1) Servidor: uno local con su propia base de demo, o el ya publicado.
+    servidor = None
+    if args.servidor:
+        url = args.servidor.rstrip("/")
+        print("Despertando el servidor publicado (si estaba dormido tarda ~1 min)...")
+        if not esperar_servidor(url, 120):
+            sys.exit("No responde %s. Ábrelo en el navegador y vuelve a intentar." % url)
+    else:
+        db = os.path.join(CARPETA, "sih.db")
+        if args.limpiar:
+            for sufijo in ("", "-wal", "-shm"):
+                if os.path.exists(db + sufijo):
+                    os.remove(db + sufijo)
+        entorno = dict(os.environ, SIH_DB=db, SIH_IMAGENES=os.path.join(CARPETA, "imagenes"))
+        entorno.pop("SIH_TOKEN", None)
+        entorno.pop("SIH_DEMO", None)
+        url = "http://127.0.0.1:%d" % args.puerto
+        servidor = subprocess.Popen([sys.executable, "-m", "uvicorn", "servidor.app:app",
+                                     "--port", str(args.puerto), "--log-level", "warning"], env=entorno)
     try:
-        if not esperar_servidor(url):
+        if servidor is not None and not esperar_servidor(url):
             sys.exit("El servidor no arrancó. ¿Instalaste fastapi y uvicorn? (conda activate sih)")
         print("Tablero en %s" % url)
         if not args.sin_navegador:
             webbrowser.open(url)
 
         if flota:
-            correr_flota(flota, url, args.rapido)
+            correr_flota(flota, url, args.rapido, args.token)
             print("Videos anotados en %s (anotado_PT-0X.mp4)" % CARPETA)
+            if servidor is None:
+                return
             print("El tablero sigue en %s  -  Ctrl+C para cerrar el servidor." % url)
             while servidor.poll() is None:
                 time.sleep(1)
@@ -247,9 +263,9 @@ def main() -> None:
                 f.write("patrulla_id: %s\n"
                         "calibracion: {archivo: '%s'}\n"
                         "gps: {fuente: csv}\n"
-                        "reporte: {servidor_url: '%s', carpeta_salida: '%s'}\n"
+                        "reporte: {servidor_url: '%s', token: '%s', carpeta_salida: '%s'}\n"
                         "pantalla: {mostrar: true, pantalla_completa: false}\n"
-                        % (patrulla_id, calibracion.replace("\\", "/"), url,
+                        % (patrulla_id, calibracion.replace("\\", "/"), url, args.token,
                            os.path.join(CARPETA, "salida").replace("\\", "/")))
 
             # Cada patrulla "trae" su propio error de GPS.
@@ -266,13 +282,16 @@ def main() -> None:
             subprocess.run(comando)
 
         print("\nListo. El video anotado quedó en %s" % os.path.join(CARPETA, "anotado.mp4"))
+        if servidor is None:
+            return
         print("El tablero sigue en %s  -  Ctrl+C para cerrar el servidor." % url)
         while servidor.poll() is None:
             time.sleep(1)
     except KeyboardInterrupt:
         pass
     finally:
-        servidor.terminate()
+        if servidor is not None:
+            servidor.terminate()
 
 
 if __name__ == "__main__":

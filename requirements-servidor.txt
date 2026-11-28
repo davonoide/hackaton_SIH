@@ -1,0 +1,3 @@
+# Solo lo que necesita el servidor (para hospedarlo en Render, Hugging Face, etc.)
+fastapi
+uvicorn[standard]

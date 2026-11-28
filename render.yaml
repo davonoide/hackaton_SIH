@@ -1,0 +1,16 @@
+# Despliegue gratuito en Render (https://render.com): New > Blueprint > este repositorio.
+services:
+  - type: web
+    name: bachenator
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-servidor.txt
+    startCommand: uvicorn servidor.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/info
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SIH_DEMO          # carga los baches de la demo al arrancar
+        value: "1"
+      - key: SIH_TOKEN         # contraseña para que las patrullas manden reportes
+        generateValue: true

@@ -3,13 +3,13 @@ __pycache__/
 .pytest_cache/
 
 # Datos generados
-datos/
-datos_demo/
-sim/
-sim_flota/
+/datos/
+/datos_demo/
+/sim/
+/sim_flota/
 servidor/datos/
-runs/
-datasets/
+/runs/
+/datasets/
 
 # Modelos (pesan mucho; compártelos aparte)
 modelos/*.pt

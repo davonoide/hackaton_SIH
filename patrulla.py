@@ -69,7 +69,8 @@ def main() -> None:
                           int(med_cfg.get("mejores_k", 5)))
     rep_cfg = cfg["reporte"]
     emisor = Emisor(rep_cfg["carpeta_salida"], "" if args.sin_servidor else rep_cfg.get("servidor_url", ""),
-                    float(rep_cfg["timeout_s"]), float(rep_cfg["reintentar_cada_s"]))
+                    float(rep_cfg["timeout_s"]), float(rep_cfg["reintentar_cada_s"]),
+                    rep_cfg.get("token") or os.environ.get("SIH_TOKEN", ""))
 
     zona = (float(med_cfg["zona_min_m"]), float(med_cfg["zona_max_m"]))
     margen = int(med_cfg["margen_borde_px"])

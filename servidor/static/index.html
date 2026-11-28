@@ -39,6 +39,7 @@
 <body>
 <header>
   <h1>Bachenator · Baches reportados por patrullas</h1>
+  <span id="aviso-demo" class="pill" style="display:none;background:#5f6b7a">datos de demostración</span>
   <div class="kpi">
     <div><b id="k-pend">–</b>pendientes</div>
     <div><b id="k-proc">–</b>en proceso</div>
@@ -173,6 +174,9 @@ async function cambiar(id, estado) {
   cargar();
 }
 
+fetch('/api/info').then(r => r.json()).then(i => {
+  if (i.demo) document.getElementById('aviso-demo').style.display = 'inline-block';
+}).catch(() => {});
 document.getElementById('filtro').onchange = cargar;
 cargar();
 setInterval(() => { if (!abierto) cargar(); }, 5000);
