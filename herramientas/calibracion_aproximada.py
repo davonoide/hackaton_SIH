@@ -41,7 +41,12 @@ def leer_cuadro(args) -> np.ndarray:
         if img is None:
             raise SystemExit("No se pudo leer %s" % args.imagen)
         return img
+    if not os.path.exists(args.video):
+        raise SystemExit("No existe el archivo '%s' en %s.\nRevisa el nombre con: dir *.mp4"
+                         % (args.video, os.getcwd()))
     cap = cv2.VideoCapture(args.video)
+    if not cap.isOpened():
+        raise SystemExit("OpenCV no pudo abrir '%s'. Prueba convertirlo a MP4 (H.264)." % args.video)
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     cap.set(cv2.CAP_PROP_POS_FRAMES, args.cuadro if args.cuadro is not None else max(0, total // 3))
     ok, img = cap.read()

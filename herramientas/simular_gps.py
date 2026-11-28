@@ -37,6 +37,8 @@ RUTA_POR_OMISION = "19.42700,-99.16771;19.43308,-99.15481"
 def duracion_video(ruta: str) -> float:
     import cv2
 
+    if not os.path.exists(ruta):
+        raise SystemExit("No existe el archivo '%s' en %s.\nRevisa el nombre con: dir *.mp4" % (ruta, os.getcwd()))
     cap = cv2.VideoCapture(ruta)
     if not cap.isOpened():
         raise SystemExit("No se pudo abrir el video %s" % ruta)
