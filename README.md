@@ -1,5 +1,21 @@
 # Bachenator · Detección automática de baches desde patrullas
 
+**Demo en vivo:** https://bachenator.onrender.com
+
+**Código:** https://github.com/davonoide/hackaton_SIH
+
+Bachenator detecta, mide y georreferencia baches usando las cámaras de las
+patrullas de tránsito (YOLO de segmentación + corrección de perspectiva + GPS) y
+los reporta en un mapa priorizado para la dependencia que los repara.
+
+En la demo en vivo verás el tablero de la dependencia con 16 baches detectados
+por tres patrullas simuladas en Paseo de la Reforma (CDMX): mapa, lista por
+prioridad, foto y vista desde arriba de cada bache, cambio de estado
+(pendiente / en proceso / reparado), reporte imprimible (`/reporte/1`),
+exportación a CSV (`/api/baches.csv`) y la API documentada (`/docs`). Si la página
+tarda en abrir, espera un minuto: el hospedaje gratuito se duerme cuando no hay
+visitas.
+
 Las patrullas de tránsito recorren la ciudad todos los días. Con una cámara, un
 GPS y una Jetson Nano, cada unidad detecta los baches del camino, **mide su
 tamaño real** corrigiendo la perspectiva, los **georreferencia** y manda un

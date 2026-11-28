@@ -14,8 +14,8 @@
   ],
   "prioridad": 4.5,
   "estado": "pendiente",
-  "imagen": "img/baches/b2_imagen.jpg",
-  "cenital": "img/baches/b2_cenital.jpg"
+  "imagen": "imagenes/b2_imagen.jpg",
+  "cenital": "imagenes/b2_cenital.jpg"
  },
  {
   "id": 4,
@@ -32,8 +32,8 @@
   ],
   "prioridad": 4.5,
   "estado": "pendiente",
-  "imagen": "img/baches/b4_imagen.jpg",
-  "cenital": "img/baches/b4_cenital.jpg"
+  "imagen": "imagenes/b4_imagen.jpg",
+  "cenital": "imagenes/b4_cenital.jpg"
  },
  {
   "id": 16,
@@ -50,8 +50,8 @@
   ],
   "prioridad": 4.5,
   "estado": "pendiente",
-  "imagen": "img/baches/b16_imagen.jpg",
-  "cenital": "img/baches/b16_cenital.jpg"
+  "imagen": "imagenes/b16_imagen.jpg",
+  "cenital": "imagenes/b16_cenital.jpg"
  },
  {
   "id": 7,
@@ -68,8 +68,8 @@
   ],
   "prioridad": 4.5,
   "estado": "pendiente",
-  "imagen": "img/baches/b7_imagen.jpg",
-  "cenital": "img/baches/b7_cenital.jpg"
+  "imagen": "imagenes/b7_imagen.jpg",
+  "cenital": "imagenes/b7_cenital.jpg"
  },
  {
   "id": 1,
@@ -85,8 +85,8 @@
   ],
   "prioridad": 3.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b1_imagen.jpg",
-  "cenital": "img/baches/b1_cenital.jpg"
+  "imagen": "imagenes/b1_imagen.jpg",
+  "cenital": "imagenes/b1_cenital.jpg"
  },
  {
   "id": 9,
@@ -103,8 +103,8 @@
   ],
   "prioridad": 3.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b9_imagen.jpg",
-  "cenital": "img/baches/b9_cenital.jpg"
+  "imagen": "imagenes/b9_imagen.jpg",
+  "cenital": "imagenes/b9_cenital.jpg"
  },
  {
   "id": 6,
@@ -121,8 +121,8 @@
   ],
   "prioridad": 3.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b6_imagen.jpg",
-  "cenital": "img/baches/b6_cenital.jpg"
+  "imagen": "imagenes/b6_imagen.jpg",
+  "cenital": "imagenes/b6_cenital.jpg"
  },
  {
   "id": 3,
@@ -138,8 +138,8 @@
   ],
   "prioridad": 3.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b3_imagen.jpg",
-  "cenital": "img/baches/b3_cenital.jpg"
+  "imagen": "imagenes/b3_imagen.jpg",
+  "cenital": "imagenes/b3_cenital.jpg"
  },
  {
   "id": 14,
@@ -156,8 +156,8 @@
   ],
   "prioridad": 3.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b14_imagen.jpg",
-  "cenital": "img/baches/b14_cenital.jpg"
+  "imagen": "imagenes/b14_imagen.jpg",
+  "cenital": "imagenes/b14_cenital.jpg"
  },
  {
   "id": 12,
@@ -174,8 +174,8 @@
   ],
   "prioridad": 3.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b12_imagen.jpg",
-  "cenital": "img/baches/b12_cenital.jpg"
+  "imagen": "imagenes/b12_imagen.jpg",
+  "cenital": "imagenes/b12_cenital.jpg"
  },
  {
   "id": 15,
@@ -191,8 +191,8 @@
   ],
   "prioridad": 2.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b15_imagen.jpg",
-  "cenital": "img/baches/b15_cenital.jpg"
+  "imagen": "imagenes/b15_imagen.jpg",
+  "cenital": "imagenes/b15_cenital.jpg"
  },
  {
   "id": 10,
@@ -208,8 +208,8 @@
   ],
   "prioridad": 2.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b10_imagen.jpg",
-  "cenital": "img/baches/b10_cenital.jpg"
+  "imagen": "imagenes/b10_imagen.jpg",
+  "cenital": "imagenes/b10_cenital.jpg"
  },
  {
   "id": 5,
@@ -225,8 +225,8 @@
   ],
   "prioridad": 2.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b5_imagen.jpg",
-  "cenital": "img/baches/b5_cenital.jpg"
+  "imagen": "imagenes/b5_imagen.jpg",
+  "cenital": "imagenes/b5_cenital.jpg"
  },
  {
   "id": 11,
@@ -242,8 +242,8 @@
   ],
   "prioridad": 2.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b11_imagen.jpg",
-  "cenital": "img/baches/b11_cenital.jpg"
+  "imagen": "imagenes/b11_imagen.jpg",
+  "cenital": "imagenes/b11_cenital.jpg"
  },
  {
   "id": 8,
@@ -259,8 +259,8 @@
   ],
   "prioridad": 2.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b8_imagen.jpg",
-  "cenital": "img/baches/b8_cenital.jpg"
+  "imagen": "imagenes/b8_imagen.jpg",
+  "cenital": "imagenes/b8_cenital.jpg"
  },
  {
   "id": 13,
@@ -276,7 +276,7 @@
   ],
   "prioridad": 2.0,
   "estado": "pendiente",
-  "imagen": "img/baches/b13_imagen.jpg",
-  "cenital": "img/baches/b13_cenital.jpg"
+  "imagen": "imagenes/b13_imagen.jpg",
+  "cenital": "imagenes/b13_cenital.jpg"
  }
 ]

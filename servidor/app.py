@@ -85,7 +85,8 @@ def _dict(modelo: BaseModel) -> dict:
     return modelo.model_dump() if hasattr(modelo, "model_dump") else modelo.dict()
 
 
-@app.get("/", include_in_schema=False)
+# Acepta HEAD además de GET: algunos verificadores de URL solo piden los encabezados.
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def tablero():
     return FileResponse(os.path.join(AQUI, "static", "index.html"))
 

@@ -15,14 +15,14 @@ from typing import Optional
 
 from . import logica
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATOS = os.path.join(RAIZ, "docs", "datos", "baches.json")
+DEMO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo")
+DATOS = os.path.join(DEMO, "baches.json")
 
 
 def _b64(ruta_relativa: Optional[str]) -> Optional[str]:
     if not ruta_relativa:
         return None
-    ruta = os.path.join(RAIZ, "docs", ruta_relativa)
+    ruta = os.path.join(DEMO, ruta_relativa)
     if not os.path.exists(ruta):
         return None
     with open(ruta, "rb") as f:
