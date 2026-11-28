@@ -82,6 +82,8 @@
   .prioridad { margin-left: auto; font: 600 15px var(--display); color: var(--tinta-2); }
   .vacio { padding: 32px 20px; color: var(--tinta-2); }
   #mapa { height: 100%; background: #E5E3DF; }
+  /* Mapa un poco más sobrio para que resalten los baches */
+  #mapa .leaflet-tile-pane { filter: saturate(.55) contrast(.95) brightness(1.03); }
 
   /* Panel de detalle */
   .detalle { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--linea);
@@ -212,9 +214,10 @@ let mapa = null, capa = null;
 if (window.L) {
   mapa = L.map("mapa", { zoomControl: false }).setView([19.4302, -99.1610], 15);
   L.control.zoom({ position: "bottomright" }).addTo(mapa);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    maxZoom: 20, subdomains: "abcd",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  // OpenStreetMap: gratis y sin clave (respetando la atribución).
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 20, maxNativeZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapa);
   capa = L.layerGroup().addTo(mapa);
 } else {
