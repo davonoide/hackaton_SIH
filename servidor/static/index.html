@@ -3,183 +3,443 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bachenator · Baches reportados</title>
+<title>Bachenator · Tablero de baches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root { --grave:#c0392b; --moderado:#e67e22; --leve:#d4ac0d; --cerrado:#7f8c8d; --borde:#e2e2e2; }
+  :root {
+    --asfalto: #2B2F34;
+    --asfalto-2: #3A3F45;
+    --gris-texto: #A9AFB6;
+    --fondo: #F3F4F5;
+    --panel: #FFFFFF;
+    --linea: #E1E4E7;
+    --tinta: #1F2328;
+    --tinta-2: #5A616A;
+    --amarillo: #F5B800;
+    --grave: #C8102E;
+    --moderado: #E8730C;
+    --leve: #D9A300;
+    --cerrado: #8A939C;
+    --ok: #1E9E5A;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --texto: "Barlow", system-ui, sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, sans-serif; color:#222; height:100vh; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; gap:24px; padding:10px 18px; border-bottom:1px solid var(--borde); flex-wrap:wrap; }
-  header h1 { font-size:18px; margin:0; font-weight:600; }
-  .kpi { display:flex; gap:18px; font-size:13px; color:#555; }
-  .kpi b { display:block; font-size:20px; color:#222; }
-  .acciones { margin-left:auto; display:flex; gap:8px; align-items:center; font-size:13px; }
-  select, .btn { font-size:13px; padding:6px 10px; border:1px solid #ccc; border-radius:6px; background:#fff; cursor:pointer; text-decoration:none; color:#222; }
-  main { flex:1; display:flex; min-height:0; }
-  #lista { width:360px; overflow-y:auto; border-right:1px solid var(--borde); }
-  #mapa { flex:1; }
-  .item { padding:10px 14px; border-bottom:1px solid var(--borde); cursor:pointer; display:flex; gap:10px; }
-  .item:hover, .item.activo { background:#f6f6f6; }
-  .item img { width:72px; height:54px; object-fit:cover; border-radius:4px; background:#eee; flex:none; }
-  .item .t { font-weight:600; font-size:14px; }
-  .item .d { font-size:12px; color:#666; margin-top:2px; }
-  .pill { display:inline-block; padding:1px 8px; border-radius:10px; color:#fff; font-size:11px; font-weight:600; }
-  .grave { background:var(--grave); } .moderado { background:var(--moderado); } .leve { background:var(--leve); }
-  .cerrado { background:var(--cerrado); }
-  .vacio { padding:24px; color:#777; font-size:14px; }
-  .popup img { width:100%; border-radius:4px; margin-bottom:6px; }
-  .popup .fotos { display:flex; gap:6px; } .popup .fotos img { width:50%; }
-  .popup table { font-size:12px; border-collapse:collapse; width:100%; }
-  .popup td { padding:2px 4px; border-bottom:1px solid #eee; }
-  .popup .botones { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
-  .popup button, .popup a.btn { font-size:12px; padding:4px 8px; }
-  @media (max-width: 760px) { main { flex-direction:column-reverse; } #lista { width:100%; height:40%; } }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: var(--texto); font-size: 15px; color: var(--tinta); background: var(--fondo); display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--amarillo); outline-offset: 2px; }
+
+  /* Barra superior */
+  .barra { background: var(--asfalto); color: #fff; padding: 12px 20px 18px; position: relative; display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
+  .barra::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+    background: repeating-linear-gradient(to right, var(--amarillo) 0 40px, transparent 40px 72px); }
+  .marca { display: flex; flex-direction: column; line-height: 1; }
+  .marca b { font: 700 30px var(--display); letter-spacing: .01em; }
+  .marca span { font-size: 13px; color: var(--gris-texto); margin-top: 4px; }
+  .demo { font-style: normal; font-size: 12px; font-weight: 600; color: var(--asfalto); background: var(--amarillo); border-radius: 3px; padding: 2px 7px; margin-left: 8px; vertical-align: 4px; display: none; }
+  .kpis { display: flex; gap: 28px; flex-wrap: wrap; }
+  .kpi { display: flex; flex-direction: column; }
+  .kpi b { font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 13px; color: var(--gris-texto); margin-top: 4px; }
+  .kpi.grave b { color: #FF6B7D; }
+  .estado-conexion { margin-left: auto; font-size: 13px; color: var(--gris-texto); display: flex; align-items: center; gap: 8px; }
+  .estado-conexion i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(30,158,90,.6); animation: latido 2s infinite; }
+  .estado-conexion.error i { background: var(--grave); animation: none; }
+  @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(30,158,90,.6); } 70% { box-shadow: 0 0 0 8px rgba(30,158,90,0); } 100% { box-shadow: 0 0 0 0 rgba(30,158,90,0); } }
+
+  /* Filtros */
+  .filtros { display: flex; align-items: center; gap: 18px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+  .segmentos { display: inline-flex; border: 1px solid var(--linea); border-radius: 6px; overflow-x: auto; max-width: 100%; }
+  .segmentos button { border: 0; background: none; padding: 6px 12px; white-space: nowrap; cursor: pointer; font-size: 14px; color: var(--tinta-2); }
+  .segmentos button + button { border-left: 1px solid var(--linea); }
+  .segmentos button[aria-pressed="true"] { background: var(--asfalto); color: #fff; }
+  .sev-filtro { display: inline-flex; gap: 6px; }
+  .sev-filtro button { border: 1px solid var(--linea); background: #fff; border-radius: 14px; padding: 4px 11px 4px 9px; cursor: pointer; font-size: 14px; color: var(--tinta-2); display: inline-flex; align-items: center; gap: 6px; }
+  .sev-filtro button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .sev-filtro button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+  .filtros .derecha { margin-left: auto; display: flex; gap: 14px; font-size: 14px; }
+  .filtros a { color: var(--tinta-2); }
+
+  /* Cuerpo */
+  .cuerpo { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; position: relative; }
+  #lista { overflow-y: auto; background: var(--panel); border-right: 1px solid var(--linea); }
+  .item { display: grid; grid-template-columns: 76px 1fr; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linea); padding: 12px 16px; cursor: pointer; border-left: 4px solid transparent; }
+  .item:hover { background: #F8F9FA; }
+  .item.activo { background: #FFF8E1; border-left-color: var(--amarillo); }
+  .item img, .item .sin-foto { width: 76px; height: 57px; object-fit: cover; border-radius: 4px; background: #E9ECEF; }
+  .item .fila1 { display: flex; align-items: baseline; gap: 8px; }
+  .item .num { font: 700 19px var(--display); }
+  .item .med { font-size: 14px; color: var(--tinta); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .item .meta { font-size: 13px; color: var(--tinta-2); margin-top: 2px; }
+  .item.nuevo { animation: destello 2.4s ease-out; }
+  @keyframes destello { 0% { background: #FFE58A; } 100% { background: transparent; } }
+  .etiqueta { display: inline-block; font-size: 12px; font-weight: 600; color: #fff; padding: 1px 7px; border-radius: 3px; background: var(--c); }
+  .etiqueta.leve { color: var(--tinta); }
+  .prioridad { margin-left: auto; font: 600 15px var(--display); color: var(--tinta-2); }
+  .vacio { padding: 32px 20px; color: var(--tinta-2); }
+  #mapa { height: 100%; background: #E5E3DF; }
+
+  /* Panel de detalle */
+  .detalle { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--linea);
+    box-shadow: -8px 0 24px rgba(0,0,0,.12); transform: translateX(105%); transition: transform .25s ease; z-index: 500; display: flex; flex-direction: column; }
+  .detalle.abierto { transform: none; }
+  .detalle header { padding: 16px 18px 12px; border-bottom: 1px solid var(--linea); display: flex; align-items: flex-start; gap: 10px; }
+  .detalle h2 { font: 700 28px/1 var(--display); margin: 0; }
+  .detalle .calle { font-size: 14px; color: var(--tinta-2); margin-top: 6px; min-height: 1.2em; }
+  .cerrar { margin-left: auto; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--tinta-2); padding: 0 4px; }
+  .detalle .contenido { overflow-y: auto; padding: 16px 18px 24px; }
+  .fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fotos figure { margin: 0; }
+  .fotos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 4px; background: #E9ECEF; }
+  .fotos figcaption { font-size: 12px; color: var(--tinta-2); margin-top: 4px; }
+  .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--linea); border: 1px solid var(--linea); border-radius: 6px; overflow: hidden; margin: 16px 0; }
+  .cifras div { background: #fff; padding: 10px 12px; }
+  .cifras b { display: block; font: 700 24px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .cifras span { font-size: 12px; color: var(--tinta-2); }
+  dl.datos { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 16px; font-size: 14px; }
+  dl.datos dt { color: var(--tinta-2); }
+  dl.datos dd { margin: 0; }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .acciones button, .acciones a { border: 1px solid var(--linea); background: #fff; border-radius: 5px; padding: 8px 12px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--tinta); }
+  .acciones .principal { background: var(--asfalto); color: #fff; border-color: var(--asfalto); }
+  .acciones button:hover, .acciones a:hover { filter: brightness(.96); }
+  .historial h3 { font: 600 18px var(--display); margin: 0 0 8px; }
+  .historial ol { list-style: none; margin: 0; padding: 0; border-left: 3px dashed var(--amarillo); }
+  .historial li { padding: 0 0 12px 14px; font-size: 14px; position: relative; }
+  .historial li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--asfalto); }
+  .historial small { color: var(--tinta-2); display: block; }
+
+  /* Avisos */
+  #avisos { position: absolute; left: 376px; bottom: 16px; z-index: 600; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .aviso { background: var(--asfalto); color: #fff; padding: 10px 14px; border-radius: 6px; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    border-left: 4px solid var(--amarillo); animation: entra .25s ease-out; max-width: 340px; }
+  @keyframes entra { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* Marcadores */
+  .pulso { animation: pulso 1.2s ease-out 3; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulso { 0% { stroke-width: 2; } 50% { stroke-width: 12; stroke-opacity: .35; } 100% { stroke-width: 2; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .detalle { transition: none; } .item.nuevo, .aviso, .pulso, .estado-conexion i { animation: none; }
+  }
+  @media (max-width: 820px) {
+    .barra { gap: 18px; } .kpis { gap: 18px; } .kpi b { font-size: 24px; }
+    .estado-conexion { margin-left: 0; }
+    html, body { height: auto; }
+    body { display: block; }
+    .cuerpo { display: flex; flex-direction: column; }
+    #mapa { height: 55vh; }
+    #lista { order: 2; border-right: 0; overflow: visible; }
+    #avisos { position: fixed; left: 12px; right: 12px; bottom: 12px; }
+    .detalle { position: fixed; width: 100%; z-index: 1000; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Bachenator · Baches reportados por patrullas</h1>
-  <span id="aviso-demo" class="pill" style="display:none;background:#5f6b7a">datos de demostración</span>
-  <div class="kpi">
-    <div><b id="k-pend">–</b>pendientes</div>
-    <div><b id="k-proc">–</b>en proceso</div>
-    <div><b id="k-grave">–</b>graves abiertos</div>
-    <div><b id="k-rep">–</b>reparados</div>
-    <div><b id="k-area">–</b>m² por reparar</div>
+
+<div class="barra">
+  <div class="marca"><b>Bachenator <em class="demo" id="demo">demo</em></b><span>Baches reportados por las patrullas</span></div>
+  <div class="kpis" aria-live="polite">
+    <div class="kpi"><b id="k-pend">–</b><span>pendientes</span></div>
+    <div class="kpi"><b id="k-proc">–</b><span>en proceso</span></div>
+    <div class="kpi grave"><b id="k-grave">–</b><span>graves sin reparar</span></div>
+    <div class="kpi"><b id="k-area">–</b><span>m² por reparar</span></div>
+    <div class="kpi"><b id="k-rep">–</b><span>reparados</span></div>
   </div>
-  <div class="acciones">
-    <select id="filtro">
-      <option value="abiertos">Abiertos</option>
-      <option value="pendiente">Pendientes</option>
-      <option value="en_proceso">En proceso</option>
-      <option value="reparado">Reparados</option>
-      <option value="todos">Todos</option>
-    </select>
-    <a class="btn" href="/api/baches.csv" download>Exportar CSV</a>
+  <div class="estado-conexion" id="conexion"><i></i><span id="conexion-texto">Conectando…</span></div>
+</div>
+
+<div class="filtros">
+  <div class="segmentos" role="group" aria-label="Estado">
+    <button type="button" data-estado="abiertos" aria-pressed="true">Por atender</button>
+    <button type="button" data-estado="pendiente" aria-pressed="false">Pendientes</button>
+    <button type="button" data-estado="en_proceso" aria-pressed="false">En proceso</button>
+    <button type="button" data-estado="reparado" aria-pressed="false">Reparados</button>
+    <button type="button" data-estado="todos" aria-pressed="false">Todos</button>
   </div>
-</header>
-<main>
-  <div id="lista"><div class="vacio">Cargando…</div></div>
-  <div id="mapa"></div>
-</main>
+  <div class="sev-filtro" role="group" aria-label="Severidad">
+    <button type="button" data-sev="grave" aria-pressed="true" style="--c:var(--grave)">Grave</button>
+    <button type="button" data-sev="moderado" aria-pressed="true" style="--c:var(--moderado)">Moderado</button>
+    <button type="button" data-sev="leve" aria-pressed="true" style="--c:var(--leve)">Leve</button>
+  </div>
+  <div class="derecha">
+    <a href="/api/baches.csv" download>Descargar CSV</a>
+    <a href="/docs" target="_blank" rel="noopener">API</a>
+  </div>
+</div>
+
+<div class="cuerpo">
+  <div id="lista" aria-label="Baches ordenados por prioridad"><div class="vacio">Cargando baches…</div></div>
+  <div id="mapa" role="region" aria-label="Mapa de baches"></div>
+  <div id="avisos" aria-live="polite"></div>
+
+  <aside class="detalle" id="detalle" aria-hidden="true" aria-labelledby="d-titulo">
+    <header>
+      <div>
+        <h2 id="d-titulo">Bache</h2>
+        <div class="calle" id="d-calle"></div>
+      </div>
+      <button type="button" class="cerrar" id="cerrar" aria-label="Cerrar detalle">×</button>
+    </header>
+    <div class="contenido" id="d-contenido"></div>
+  </aside>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const mapa = L.map('mapa').setView([19.4326, -99.1332], 13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap'
-}).addTo(mapa);
+const COLOR = { grave: "#C8102E", moderado: "#E8730C", leve: "#D9A300" };
+const CERRADOS = ["reparado", "descartado"];
+const ESTADO_TXT = { pendiente: "Pendiente", en_proceso: "En proceso", reparado: "Reparado", descartado: "Descartado" };
 
-const capa = L.layerGroup().addTo(mapa);
-const marcadores = {};
-let totalPrevio = 0;
-let abierto = null;
+const estado = { filtro: "abiertos", sev: new Set(["grave", "moderado", "leve"]), seleccion: null,
+                 baches: [], previos: null, ultimaCarga: 0, encuadrado: false };
 const calles = {};
+const marcadores = {};
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const COLORES = {grave: '#c0392b', moderado: '#e67e22', leve: '#d4ac0d'};
-const cerrado = b => ['reparado', 'descartado'].includes(b.estado);
-const colorHex = b => cerrado(b) ? '#7f8c8d' : (COLORES[b.severidad] || '#7f8c8d');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cm = m => Math.round((m || 0) * 100);
+const m2 = a => (a || 0).toFixed(2);
+const colorDe = b => CERRADOS.includes(b.estado) ? "#8A939C" : (COLOR[b.severidad] || "#8A939C");
+const fecha = iso => iso ? new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
-function popupHtml(b) {
-  const fotos = [b.imagen, b.cenital].filter(Boolean).map(f => `<img src="/imagenes/${esc(f)}">`).join('');
-  return `<div class="popup">
-    <div class="fotos">${fotos}</div>
-    <div style="margin:4px 0"><span class="pill ${esc(b.severidad)}">${esc(b.severidad)}</span>
-      <b>Bache #${b.id}</b> · prioridad ${b.prioridad}</div>
-    <div id="calle-${b.id}" style="font-size:12px;color:#555;margin-bottom:4px">${esc(calles[b.id] || 'Buscando calle…')}</div>
-    <table>
-      <tr><td>Área</td><td>${(b.area_m2 || 0).toFixed(2)} m²</td></tr>
-      <tr><td>Medidas</td><td>${cm(b.largo_m)} × ${cm(b.ancho_m)} cm</td></tr>
-      <tr><td>Confirmaciones</td><td>${b.confirmaciones} (${esc(b.patrullas.join(', '))})</td></tr>
-      <tr><td>Abierto</td><td>${b.dias_abierto} días</td></tr>
-      <tr><td>Estado</td><td>${esc(b.estado.replace('_', ' '))}</td></tr>
-    </table>
-    <div class="botones">
-      ${b.estado !== 'en_proceso' ? `<button onclick="cambiar(${b.id}, 'en_proceso')">En proceso</button>` : ''}
-      ${b.estado !== 'reparado' ? `<button onclick="cambiar(${b.id}, 'reparado')">Reparado</button>` : ''}
-      ${b.estado === 'pendiente' ? `<button onclick="cambiar(${b.id}, 'descartado')">Descartar</button>` : ''}
-      <a class="btn" href="/reporte/${b.id}" target="_blank">Reporte</a>
-      <a class="btn" href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank">Maps</a>
-    </div></div>`;
+// ---------- Mapa ----------
+let mapa = null, capa = null;
+if (window.L) {
+  mapa = L.map("mapa", { zoomControl: false }).setView([19.4302, -99.1610], 15);
+  L.control.zoom({ position: "bottomright" }).addTo(mapa);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    maxZoom: 20, subdomains: "abcd",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  }).addTo(mapa);
+  capa = L.layerGroup().addTo(mapa);
+} else {
+  $("mapa").innerHTML = '<div class="vacio">No se pudo cargar el mapa. Revisa la conexión a internet.</div>';
+}
+
+function radio(b) { return 7 + Math.min(10, Math.sqrt(b.area_m2 || 0) * 11); }
+
+function dibujarMapa(visibles, nuevos) {
+  if (!mapa) return;
+  const ids = new Set(visibles.map(b => b.id));
+  for (const id in marcadores) {
+    if (!ids.has(+id)) { capa.removeLayer(marcadores[id]); delete marcadores[id]; }
+  }
+  for (const b of visibles) {
+    const sel = b.id === estado.seleccion;
+    const estilo = { radius: radio(b) + (sel ? 3 : 0), color: sel ? "#F5B800" : "#fff", weight: sel ? 4 : 2,
+                     fillColor: colorDe(b), fillOpacity: .92 };
+    let m = marcadores[b.id];
+    if (!m) {
+      m = L.circleMarker([b.lat, b.lon], estilo).addTo(capa);
+      m.on("click", () => seleccionar(b.id));
+      m.bindTooltip("", { direction: "top", offset: [0, -6] });
+      marcadores[b.id] = m;
+    } else {
+      m.setLatLng([b.lat, b.lon]); m.setStyle(estilo); m.setRadius(estilo.radius);
+    }
+    m.setTooltipContent(`#${b.id} · ${m2(b.area_m2)} m² · ${b.severidad}`);
+    if (sel) m.bringToFront();
+    if (nuevos.has(b.id) && m._path) {
+      m._path.classList.remove("pulso"); void m._path.getBBox(); m._path.classList.add("pulso");
+    }
+  }
+  if (visibles.length && (!estado.encuadrado || (nuevos.size && !estado.seleccion))) {
+    mapa.fitBounds(L.latLngBounds(visibles.map(b => [b.lat, b.lon])).pad(0.25), { maxZoom: 18 });
+    estado.encuadrado = true;
+  }
+}
+
+// ---------- Lista ----------
+function filtrados() {
+  return estado.baches.filter(b => {
+    if (estado.filtro === "abiertos" && CERRADOS.includes(b.estado)) return false;
+    if (!["abiertos", "todos"].includes(estado.filtro) && b.estado !== estado.filtro) return false;
+    return estado.sev.has(b.severidad);
+  });
+}
+
+function dibujarLista(visibles, nuevos) {
+  const lista = $("lista");
+  if (!visibles.length) {
+    lista.innerHTML = estado.baches.length
+      ? '<div class="vacio">Ningún bache coincide con los filtros.</div>'
+      : '<div class="vacio">Todavía no hay baches. Aparecerán aquí en cuanto una patrulla reporte uno.</div>';
+    return;
+  }
+  lista.innerHTML = "";
+  for (const b of visibles) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "item" + (b.id === estado.seleccion ? " activo" : "") + (nuevos.has(b.id) ? " nuevo" : "");
+    const sev = CERRADOS.includes(b.estado) ? `<span class="etiqueta" style="--c:var(--cerrado)">${ESTADO_TXT[b.estado]}</span>`
+      : `<span class="etiqueta ${esc(b.severidad)}" style="--c:var(--${esc(b.severidad)})">${esc(b.severidad)}</span>`;
+    el.innerHTML = `${b.imagen ? `<img src="/imagenes/${esc(b.imagen)}" alt="">` : '<div class="sin-foto"></div>'}
+      <div>
+        <div class="fila1"><span class="num">#${b.id}</span>${sev}<span class="prioridad" title="Prioridad">P ${b.prioridad}</span></div>
+        <div class="med">${m2(b.area_m2)} m² · ${cm(b.largo_m)} × ${cm(b.ancho_m)} cm</div>
+        <div class="meta">${b.confirmaciones > 1 ? `Confirmado por ${b.confirmaciones} pasadas` : `Reportado por ${esc(b.patrullas[0] || "patrulla")}`}${b.estado === "en_proceso" ? " · en proceso" : ""}</div>
+      </div>`;
+    el.onclick = () => seleccionar(b.id);
+    lista.appendChild(el);
+  }
+}
+
+// ---------- Detalle ----------
+async function seleccionar(id) {
+  estado.seleccion = id;
+  render(new Set());
+  const panel = $("detalle");
+  panel.classList.add("abierto");
+  panel.setAttribute("aria-hidden", "false");
+  const b = estado.baches.find(x => x.id === id);
+  if (b && mapa) mapa.setView([b.lat, b.lon], Math.max(mapa.getZoom(), 18), { animate: true });
+  await dibujarDetalle(id);
+  $("cerrar").focus({ preventScroll: true });
+}
+
+function cerrarDetalle() {
+  estado.seleccion = null;
+  $("detalle").classList.remove("abierto");
+  $("detalle").setAttribute("aria-hidden", "true");
+  render(new Set());
+}
+
+async function dibujarDetalle(id) {
+  let b;
+  try { b = await (await fetch(`/api/baches/${id}`)).json(); } catch (e) { return; }
+  if (estado.seleccion !== id) return;
+  $("d-titulo").innerHTML = `Bache #${b.id} <span class="etiqueta ${esc(b.severidad)}" style="--c:var(--${esc(b.severidad)}); font: 600 13px var(--texto); vertical-align: 5px">${esc(b.severidad)}</span>`;
+  $("d-calle").textContent = calles[id] || "Buscando la calle…";
+  buscarCalle(b);
+
+  const acciones = [];
+  if (b.estado !== "en_proceso" && !CERRADOS.includes(b.estado)) acciones.push(`<button type="button" class="principal" data-accion="en_proceso">Enviar cuadrilla</button>`);
+  if (b.estado !== "reparado") acciones.push(`<button type="button" ${b.estado === "en_proceso" ? 'class="principal"' : ""} data-accion="reparado">Marcar reparado</button>`);
+  if (b.estado === "pendiente") acciones.push(`<button type="button" data-accion="descartado">Descartar</button>`);
+  if (CERRADOS.includes(b.estado)) acciones.push(`<button type="button" data-accion="pendiente">Reabrir</button>`);
+  acciones.push(`<a href="/reporte/${b.id}" target="_blank" rel="noopener">Reporte imprimible</a>`);
+  acciones.push(`<a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">Google Maps</a>`);
+
+  const historial = (b.detecciones || []).map(d => `<li>${esc(d.patrulla_id || "Patrulla")} · ${m2(d.area_m2)} m²
+      <small>${fecha(d.fecha)}${d.observaciones ? ` · visto en ${d.observaciones} cuadros` : ""}</small></li>`).join("");
+
+  $("d-contenido").innerHTML = `
+    <div class="fotos">
+      <figure>${b.imagen ? `<img src="/imagenes/${esc(b.imagen)}" alt="Foto del bache desde la patrulla">` : "<img alt=''>"}<figcaption>Cámara de la patrulla</figcaption></figure>
+      <figure>${b.cenital ? `<img src="/imagenes/${esc(b.cenital)}" alt="Vista desde arriba con escala de 50 cm">` : "<img alt=''>"}<figcaption>Vista desde arriba, a escala</figcaption></figure>
+    </div>
+    <div class="cifras">
+      <div><b>${m2(b.area_m2)}</b><span>m² de área</span></div>
+      <div><b>${cm(b.largo_m)}×${cm(b.ancho_m)}</b><span>cm (largo × ancho)</span></div>
+      <div><b>${b.prioridad}</b><span>prioridad</span></div>
+    </div>
+    <dl class="datos">
+      <dt>Estado</dt><dd>${ESTADO_TXT[b.estado] || esc(b.estado)}${b.notas ? ` · ${esc(b.notas)}` : ""}</dd>
+      <dt>Confirmaciones</dt><dd>${b.confirmaciones} (${esc(b.patrullas.join(", ") || "—")})</dd>
+      <dt>Primera vez</dt><dd>${fecha(b.primera_vez)}${b.dias_abierto >= 1 ? ` · hace ${Math.floor(b.dias_abierto)} días` : ""}</dd>
+      <dt>Coordenadas</dt><dd>${b.lat.toFixed(6)}, ${b.lon.toFixed(6)}</dd>
+    </dl>
+    <div class="acciones">${acciones.join("")}</div>
+    <div class="historial"><h3>Historial de detecciones</h3><ol>${historial || "<li>Sin detecciones</li>"}</ol></div>`;
+  $("d-contenido").querySelectorAll("[data-accion]").forEach(btn => btn.onclick = () => cambiarEstado(b.id, btn.dataset.accion));
+}
+
+async function cambiarEstado(id, nuevo) {
+  const r = await fetch(`/api/baches/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify({ estado: nuevo }) });
+  if (!r.ok) { aviso("No se pudo cambiar el estado. Intenta de nuevo."); return; }
+  const textos = { en_proceso: "Cuadrilla enviada", reparado: "Marcado como reparado", descartado: "Bache descartado", pendiente: "Bache reabierto" };
+  aviso(`${textos[nuevo] || "Estado actualizado"}: bache #${id}`);
+  await cargar();
+  dibujarDetalle(id);
 }
 
 async function buscarCalle(b) {
   if (calles[b.id]) return;
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${b.lat}&lon=${b.lon}`);
-    const j = await r.json();
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${b.lat}&lon=${b.lon}`)).json();
     const a = j.address || {};
-    calles[b.id] = [a.road, a.suburb || a.neighbourhood, a.city_district || a.borough].filter(Boolean).join(', ') || j.display_name || '';
-  } catch (e) { calles[b.id] = ''; }
-  const el = document.getElementById(`calle-${b.id}`);
-  if (el) el.textContent = calles[b.id];
+    calles[b.id] = [a.road, a.suburb || a.neighbourhood, a.city_district || a.borough].filter(Boolean).join(", ") || "";
+  } catch (e) { calles[b.id] = ""; }
+  if (estado.seleccion === b.id) $("d-calle").textContent = calles[b.id];
 }
 
-function enfocar(b) {
-  abierto = b.id;
-  mapa.setView([b.lat, b.lon], Math.max(mapa.getZoom(), 17));
-  marcadores[b.id].openPopup();
+// ---------- Avisos y datos ----------
+function aviso(texto) {
+  const el = document.createElement("div");
+  el.className = "aviso";
+  el.textContent = texto;
+  $("avisos").appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+function render(nuevos) {
+  const visibles = filtrados();
+  dibujarLista(visibles, nuevos);
+  dibujarMapa(visibles, nuevos);
 }
 
 async function cargar() {
-  const filtro = document.getElementById('filtro').value;
-  const q = ['abiertos', 'todos'].includes(filtro) ? '' : `?estado=${filtro}`;
-  let baches = await (await fetch('/api/baches' + q)).json();
-  if (filtro === 'abiertos') baches = baches.filter(b => ['pendiente', 'en_proceso'].includes(b.estado));
-  const r = await (await fetch('/api/resumen')).json();
-  document.getElementById('k-pend').textContent = r.por_estado.pendiente;
-  document.getElementById('k-proc').textContent = r.por_estado.en_proceso;
-  document.getElementById('k-grave').textContent = r.abiertos_por_severidad.grave;
-  document.getElementById('k-rep').textContent = r.por_estado.reparado;
-  document.getElementById('k-area').textContent = r.area_abierta_m2.toFixed(1);
-
-  capa.clearLayers();
-  for (const k in marcadores) delete marcadores[k];
-  for (const b of baches) {
-    const m = L.circleMarker([b.lat, b.lon], {
-      radius: 6 + Math.min(10, Math.sqrt(b.area_m2 || 0) * 10), color: '#fff', weight: 2,
-      fillColor: colorHex(b), fillOpacity: 0.9
-    }).bindPopup(() => popupHtml(b), {maxWidth: 340});
-    m.on('popupopen', () => { abierto = b.id; buscarCalle(b); });
-    m.on('popupclose', () => { if (abierto === b.id) abierto = null; });
-    m.addTo(capa);
-    marcadores[b.id] = m;
+  try {
+    const [baches, r] = await Promise.all([
+      fetch("/api/baches").then(x => { if (!x.ok) throw 0; return x.json(); }),
+      fetch("/api/resumen").then(x => { if (!x.ok) throw 0; return x.json(); }),
+    ]);
+    const nuevos = new Set();
+    if (estado.previos) {
+      for (const b of baches) {
+        const antes = estado.previos.get(b.id);
+        if (antes === undefined) { nuevos.add(b.id); aviso(`Nuevo bache #${b.id} reportado por ${b.patrullas[b.patrullas.length - 1] || "una patrulla"}`); }
+        else if (b.confirmaciones > antes) { nuevos.add(b.id); aviso(`Bache #${b.id} confirmado otra vez (${b.confirmaciones} pasadas)`); }
+      }
+    }
+    estado.previos = new Map(baches.map(b => [b.id, b.confirmaciones]));
+    estado.baches = baches;
+    $("k-pend").textContent = r.por_estado.pendiente;
+    $("k-proc").textContent = r.por_estado.en_proceso;
+    $("k-grave").textContent = r.abiertos_por_severidad.grave;
+    $("k-area").textContent = r.area_abierta_m2.toFixed(1);
+    $("k-rep").textContent = r.por_estado.reparado;
+    estado.ultimaCarga = Date.now();
+    $("conexion").classList.remove("error");
+    render(nuevos);
+    if (estado.seleccion && nuevos.has(estado.seleccion)) dibujarDetalle(estado.seleccion);
+  } catch (e) {
+    $("conexion").classList.add("error");
+    $("conexion-texto").textContent = "Sin conexión con el servidor, reintentando…";
   }
-
-  const lista = document.getElementById('lista');
-  lista.innerHTML = baches.length ? '' : '<div class="vacio">No hay baches con este filtro.</div>';
-  for (const b of baches) {
-    const div = document.createElement('div');
-    div.className = 'item' + (b.id === abierto ? ' activo' : '');
-    div.innerHTML = `<img src="${b.imagen ? '/imagenes/' + esc(b.imagen) : ''}" alt="">
-      <div><div class="t">#${b.id} <span class="pill ${cerrado(b) ? 'cerrado' : esc(b.severidad)}">${esc(b.severidad)}</span></div>
-      <div class="d">${(b.area_m2 || 0).toFixed(2)} m² · ${cm(b.largo_m)}×${cm(b.ancho_m)} cm · prioridad ${b.prioridad}</div>
-      <div class="d">${b.confirmaciones} confirmaciones · ${b.dias_abierto} días · ${esc(b.estado.replace('_', ' '))}</div></div>`;
-    div.onclick = () => enfocar(b);
-    lista.appendChild(div);
-  }
-
-  // Reencuadra el mapa cuando llegan baches nuevos (salvo que haya un globo abierto).
-  if (baches.length > totalPrevio && !abierto) {
-    mapa.fitBounds(L.latLngBounds(baches.map(b => [b.lat, b.lon])).pad(0.3), {maxZoom: 18});
-  }
-  totalPrevio = baches.length;
-  if (abierto && marcadores[abierto]) marcadores[abierto].openPopup();
 }
 
-async function cambiar(id, estado) {
-  await fetch(`/api/baches/${id}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'},
-                                     body: JSON.stringify({estado})});
-  cargar();
-}
+setInterval(() => {
+  if (!estado.ultimaCarga || $("conexion").classList.contains("error")) return;
+  const s = Math.round((Date.now() - estado.ultimaCarga) / 1000);
+  $("conexion-texto").textContent = s < 2 ? "En vivo · actualizado ahora" : `En vivo · actualizado hace ${s} s`;
+}, 1000);
 
-fetch('/api/info').then(r => r.json()).then(i => {
-  if (i.demo) document.getElementById('aviso-demo').style.display = 'inline-block';
-}).catch(() => {});
-document.getElementById('filtro').onchange = cargar;
+// ---------- Controles ----------
+document.querySelectorAll("[data-estado]").forEach(btn => btn.onclick = () => {
+  estado.filtro = btn.dataset.estado;
+  document.querySelectorAll("[data-estado]").forEach(x => x.setAttribute("aria-pressed", x === btn));
+  estado.encuadrado = false;
+  render(new Set());
+});
+document.querySelectorAll("[data-sev]").forEach(btn => btn.onclick = () => {
+  const s = btn.dataset.sev;
+  estado.sev.has(s) ? estado.sev.delete(s) : estado.sev.add(s);
+  btn.setAttribute("aria-pressed", estado.sev.has(s));
+  render(new Set());
+});
+$("cerrar").onclick = cerrarDetalle;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && estado.seleccion) cerrarDetalle(); });
+
+fetch("/api/info").then(r => r.json()).then(i => { if (i.demo) $("demo").style.display = "inline-block"; }).catch(() => {});
 cargar();
-setInterval(() => { if (!abierto) cargar(); }, 5000);
+setInterval(cargar, 4000);
 </script>
 </body>
 </html>
