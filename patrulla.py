@@ -46,6 +46,8 @@ def main() -> None:
     p.add_argument("--sin-pantalla", action="store_true", help="no mostrar video (headless)")
     p.add_argument("--sin-servidor", action="store_true", help="solo guardar reportes en disco")
     p.add_argument("--salida-video", help="guardar el video anotado (para la demo)")
+    p.add_argument("--tiempo-real", action="store_true",
+                   help="con --video, reproducir a la velocidad original (no más rápido)")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
 
@@ -88,6 +90,7 @@ def main() -> None:
     reportes = 0
     fps, t_fps, n_fps = 0.0, time.time(), 0
     sin_gps_avisado = False
+    inicio_reloj = time.time()
 
     def emitir(lista) -> None:
         nonlocal reportes, sin_gps_avisado
@@ -111,6 +114,10 @@ def main() -> None:
                     continue
                 break  # fin del video
             idx = camara.indice
+            if args.tiempo_real and not camara.en_vivo:
+                adelanto = t - (time.time() - inicio_reloj)
+                if adelanto > 0:
+                    time.sleep(adelanto)
             if H is None:
                 alto, ancho = cuadro.shape[:2]
                 calibracion = calibracion.escalada_a(ancho, alto)

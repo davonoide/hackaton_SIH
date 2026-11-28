@@ -66,6 +66,56 @@ color) pierde el borde difuminado del bache. La geometría por sí sola es exact
 en el simulador (ver `tests/test_geometria.py`). Con un modelo real el error
 depende de qué tan bien segmente.
 
+## 1b. Demo visual (video + detección en vivo + mapa)
+
+`demo.py` levanta el servidor, abre el tablero en el navegador y reproduce el
+video con la detección dibujada encima. Cada bache que termina de pasar aparece
+en el mapa (el tablero se actualiza cada 5 s).
+
+**Con el simulador (no necesita modelo):**
+
+```bash
+python demo.py --simulador --limpiar
+```
+
+**Con un video de baches real:**
+
+```bash
+# 1. Modelo preentrenado (una sola vez)
+python herramientas/descargar_modelo.py
+
+# 2. Calibración aproximada: se abre un cuadro del video y tocas la altura del horizonte
+python herramientas/calibracion_aproximada.py --video baches.mp4 --altura 1.3
+
+# 3. Demo: el GPS se simula sobre Paseo de la Reforma (CDMX)
+python demo.py --video baches.mp4 --limpiar
+```
+
+Para que el GPS simulado recorra otra calle, pasa una ruta con puntos sacados de
+Google Maps (clic derecho sobre la calle → copiar coordenadas), en orden:
+
+```bash
+python demo.py --video baches.mp4 --ruta "19.4270,-99.1677;19.4300,-99.1620;19.4331,-99.1548" --velocidad 25
+```
+
+El GPS simulado también se puede generar aparte con
+`herramientas/simular_gps.py --video baches.mp4 --salida gps.csv`.
+
+**Qué video usar.** Lo ideal es uno grabado de frente desde el parabrisas (tipo
+dashcam), con la cámara fija:
+* El mejor: grábalo tú con el celular en un soporte y una app de GPS (sección 5).
+  Así el GPS es real y puedes calibrar con un rectángulo en el piso.
+* Bancos de video gratuitos como Coverr tienen tomas de baches. Muchas no son
+  desde un auto, y algunas son generadas con IA; elige tomas reales hacia adelante.
+* Videos de dashcam en YouTube sirven para pruebas internas; no los redistribuyas.
+
+**Calibración aproximada.** Sin un rectángulo medido, las medidas dependen sobre
+todo de la **altura de la cámara**. En el simulador, equivocarse 14 px en el
+horizonte casi no cambió el área (+1 %), pero poner 1.5 m en lugar de 1.3 m la
+infló ~25 %. Usa la imagen `config/calibracion_verificacion.jpg`: las líneas
+verdes marcan un carril de 3.5 m; si quedan más anchas que el carril del video,
+sube `--altura`, y si quedan más angostas, bájala.
+
 ## 2. Servidor y tablero
 
 ```bash
