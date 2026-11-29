@@ -85,3 +85,22 @@ def test_semilla_demo(con, tmp_path):
     assert len(baches) == 16
     assert sum(b["confirmaciones"] > 1 for b in baches) == 8
     assert cargar_demo(con, str(tmp_path / "img")) == 0   # no duplica si ya hay datos
+
+
+def test_estadisticas_periodo(con, tmp_path):
+    import datetime as dt
+    from servidor.semilla import cargar_demo, cargar_historial
+
+    cargar_demo(con, str(tmp_path / "img"))
+    assert cargar_historial(con, str(tmp_path / "img"), n=120) == 120
+    hoy = dt.date.today()
+    e = logica.estadisticas(con, (hoy - dt.timedelta(days=200)).isoformat(), hoy.isoformat(), "semana")
+    total = sum(sum(v) for v in e["nuevos"].values())
+    assert total == e["resumen"]["detectados"] == len(e["calor"]) == 136
+    assert sum(e["reparados"]) == e["resumen"]["reparados"]
+    assert e["pendientes"][-1] == sum(1 for b in logica.listar_baches(con) if b["estado"] in ("pendiente", "en_proceso"))
+    # Marcar reparado guarda la fecha y aparece en las estadísticas de hoy.
+    b = logica.listar_baches(con, "pendiente")[0]
+    antes = logica.estadisticas(con, hoy.isoformat(), hoy.isoformat())["resumen"]["reparados"]
+    logica.actualizar_estado(con, b["id"], "reparado")
+    assert logica.estadisticas(con, hoy.isoformat(), hoy.isoformat())["resumen"]["reparados"] == antes + 1
