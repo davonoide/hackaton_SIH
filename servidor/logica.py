@@ -77,6 +77,10 @@ def conectar(ruta: str) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(ESQUEMA)
+    columnas = {f["name"] for f in con.execute("PRAGMA table_info(baches)")}
+    if "reparado_en" not in columnas:   # bases creadas con versiones anteriores
+        con.execute("ALTER TABLE baches ADD COLUMN reparado_en TEXT")
+        con.commit()
     return con
 
 
@@ -219,9 +223,11 @@ def actualizar_estado(con: sqlite3.Connection, bache_id: int, estado: str,
                       notas: Optional[str] = None) -> bool:
     if estado not in ESTADOS:
         raise ValueError("Estado inválido: %s" % estado)
+    ahora = ahora_iso()
     with con:
-        cur = con.execute("UPDATE baches SET estado = ?, notas = COALESCE(?, notas), actualizado = ? "
-                          "WHERE id = ?", (estado, notas, ahora_iso(), bache_id))
+        cur = con.execute("UPDATE baches SET estado = ?, notas = COALESCE(?, notas), actualizado = ?, "
+                          "reparado_en = CASE WHEN ? = 'reparado' THEN COALESCE(reparado_en, ?) ELSE NULL END "
+                          "WHERE id = ?", (estado, notas, ahora, estado, ahora, bache_id))
     return cur.rowcount > 0
 
 
@@ -244,3 +250,101 @@ def a_geojson(baches: List[Dict]) -> Dict:
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": [b["lon"], b["lat"]]},
          "properties": {k: v for k, v in b.items() if k not in ("lat", "lon", "detecciones")}}
         for b in baches]}
+
+
+# --------------------------------------------------------------------------
+# Estadísticas por periodo
+# --------------------------------------------------------------------------
+
+def _fecha_local(iso: Optional[str]) -> Optional[dt.date]:
+    if not iso:
+        return None
+    try:
+        return dt.datetime.fromisoformat(iso).date()
+    except ValueError:
+        return None
+
+
+def _cubeta(d: dt.date, agrupar: str) -> dt.date:
+    if agrupar == "semana":
+        return d - dt.timedelta(days=d.weekday())
+    if agrupar == "mes":
+        return d.replace(day=1)
+    return d
+
+
+def _siguiente(d: dt.date, agrupar: str) -> dt.date:
+    if agrupar == "semana":
+        return d + dt.timedelta(days=7)
+    if agrupar == "mes":
+        return (d.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    return d + dt.timedelta(days=1)
+
+
+def estadisticas(con: sqlite3.Connection, desde: Optional[str] = None, hasta: Optional[str] = None,
+                 agrupar: str = "dia") -> Dict:
+    """Series y resumen de un periodo. Las fechas son AAAA-MM-DD (incluidas)."""
+    hoy = dt.date.today()
+    fin = dt.date.fromisoformat(hasta) if hasta else hoy
+    inicio = dt.date.fromisoformat(desde) if desde else fin - dt.timedelta(days=29)
+    if inicio > fin:
+        inicio, fin = fin, inicio
+    if agrupar not in ("dia", "semana", "mes"):
+        agrupar = "dia"
+
+    cubetas = []
+    c = _cubeta(inicio, agrupar)
+    while c <= fin:
+        cubetas.append(c)
+        c = _siguiente(c, agrupar)
+    indice = {c: i for i, c in enumerate(cubetas)}
+    n = len(cubetas)
+    nuevos = {"grave": [0] * n, "moderado": [0] * n, "leve": [0] * n}
+    reparados = [0] * n
+    pendientes = [0] * n
+
+    baches = [dict(f) for f in con.execute("SELECT * FROM baches")]
+    det_periodo, rep_periodo, tiempos, area, calor = 0, 0, [], 0.0, []
+    for b in baches:
+        primera = _fecha_local(b["primera_vez"])
+        reparado = _fecha_local(b.get("reparado_en")) if b["estado"] == "reparado" else None
+        if primera and inicio <= primera <= fin:
+            det_periodo += 1
+            area += b["area_m2"] or 0.0
+            sev = b["severidad"] if b["severidad"] in nuevos else "leve"
+            nuevos[sev][indice[_cubeta(primera, agrupar)]] += 1
+            calor.append([round(b["lat"], 6), round(b["lon"], 6),
+                          round(PESO.get(b["severidad"], 1.0) / 3.0, 3)])
+        if reparado and inicio <= reparado <= fin:
+            rep_periodo += 1
+            reparados[indice[_cubeta(reparado, agrupar)]] += 1
+            if primera:
+                tiempos.append((reparado - primera).days)
+        # Baches sin reparar al cierre de cada cubeta.
+        if primera and b["estado"] != "descartado":
+            for i, cub in enumerate(cubetas):
+                cierre = min(_siguiente(cub, agrupar) - dt.timedelta(days=1), fin)
+                if primera <= cierre and (reparado is None or reparado > cierre):
+                    pendientes[i] += 1
+
+    por_patrulla: Dict[str, int] = {}
+    for f in con.execute("SELECT patrulla_id, fecha FROM detecciones"):
+        d = _fecha_local(f["fecha"])
+        if d and inicio <= d <= fin:
+            clave = f["patrulla_id"] or "Sin patrulla"
+            por_patrulla[clave] = por_patrulla.get(clave, 0) + 1
+
+    return {
+        "desde": inicio.isoformat(), "hasta": fin.isoformat(), "agrupar": agrupar,
+        "etiquetas": [c.isoformat() for c in cubetas],
+        "nuevos": nuevos, "reparados": reparados, "pendientes": pendientes,
+        "resumen": {
+            "detectados": det_periodo,
+            "reparados": rep_periodo,
+            "graves": sum(nuevos["grave"]),
+            "area_m2": round(area, 2),
+            "dias_promedio_reparacion": round(sum(tiempos) / len(tiempos), 1) if tiempos else None,
+        },
+        "por_patrulla": sorted(([k, v] for k, v in por_patrulla.items()), key=lambda x: -x[1]),
+        "calor": calor,
+    }

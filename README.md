@@ -12,7 +12,11 @@ En la demo en vivo verás el tablero de la dependencia con 16 baches detectados
 por tres patrullas simuladas en Paseo de la Reforma (CDMX): mapa, lista por
 prioridad, foto y vista desde arriba de cada bache, cambio de estado
 (pendiente / en proceso / reparado), reporte imprimible (`/reporte/1`),
-exportación a CSV (`/api/baches.csv`) y la API documentada (`/docs`). Si la página
+exportación a CSV (`/api/baches.csv`) y la API documentada (`/docs`). En la pestaña
+**Estadísticas** (`/#estadisticas`) hay gráficas por día, semana o mes para el
+periodo que elijas (detectados por severidad, detectados contra reparados, baches
+sin reparar, reportes por patrulla) y un mapa de calor de las zonas más afectadas,
+con un historial simulado de 5 meses en varias alcaldías. Si la página
 tarda en abrir, espera un minuto: el hospedaje gratuito se duerme cuando no hay
 visitas.
 

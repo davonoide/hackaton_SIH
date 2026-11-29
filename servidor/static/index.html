@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bachenator · Tablero de baches</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,9 +20,9 @@
     --tinta: #1F2328;
     --tinta-2: #5A616A;
     --amarillo: #F5B800;
-    --grave: #C8102E;
+    --grave: #B0122E;
     --moderado: #E8730C;
-    --leve: #D9A300;
+    --leve: #3A86C8;
     --cerrado: #8A939C;
     --ok: #1E9E5A;
     --display: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -78,7 +79,6 @@
   .item.nuevo { animation: destello 2.4s ease-out; }
   @keyframes destello { 0% { background: #FFE58A; } 100% { background: transparent; } }
   .etiqueta { display: inline-block; font-size: 12px; font-weight: 600; color: #fff; padding: 1px 7px; border-radius: 3px; background: var(--c); }
-  .etiqueta.leve { color: var(--tinta); }
   .prioridad { margin-left: auto; font: 600 15px var(--display); color: var(--tinta-2); }
   .vacio { padding: 32px 20px; color: var(--tinta-2); }
   #mapa { height: 100%; background: #E5E3DF; }
@@ -115,6 +115,43 @@
   .historial li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--asfalto); }
   .historial small { color: var(--tinta-2); display: block; }
 
+
+  /* Pestañas */
+  .pestanas { display: inline-flex; gap: 4px; background: var(--asfalto-2); border-radius: 6px; padding: 3px; }
+  .pestanas button { border: 0; background: none; color: var(--gris-texto); padding: 6px 14px; border-radius: 4px; cursor: pointer; font: 600 18px var(--display); }
+  .pestanas button[aria-selected="true"] { background: #fff; color: var(--tinta); }
+  .vista { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .vista[hidden] { display: none; }
+  #vista-mapa .cuerpo { flex: 1; }
+
+  /* Estadísticas */
+  .campo { font-size: 14px; color: var(--tinta-2); display: inline-flex; align-items: center; gap: 6px; }
+  .campo input { font: inherit; color: var(--tinta); border: 1px solid var(--linea); border-radius: 5px; padding: 4px 6px; }
+  .estadisticas { flex: 1; overflow-y: auto; padding: 20px; transition: opacity .2s; }
+  .estadisticas.cargando { opacity: .55; }
+  .tiras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--linea); border: 1px solid var(--linea); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .tira { background: #fff; padding: 14px 16px; }
+  .tira b { display: block; font: 700 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .tira span { font-size: 13px; color: var(--tinta-2); }
+  .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+  .tarjeta.ancha { grid-column: 1 / -1; }
+  .tarjeta h3 { font: 600 21px var(--display); margin: 0 0 10px; }
+  .grafica { position: relative; height: 260px; }
+  .tarjeta.ancha .grafica { height: 300px; }
+  .titulo-calor { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .interruptor { font-size: 14px; color: var(--tinta-2); display: inline-flex; gap: 6px; align-items: center; margin-left: auto; cursor: pointer; }
+  .nota { font-size: 14px; color: var(--tinta-2); margin: 0 0 10px; }
+  #mapa-calor { height: 440px; border-radius: 6px; background: #E5E3DF; }
+  #mapa-calor .leaflet-tile-pane { filter: saturate(.35) brightness(1.04); }
+  .escala-calor { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tinta-2); margin-top: 8px; }
+  .escala-calor i { width: 160px; height: 10px; border-radius: 5px; background: linear-gradient(to right, #FFE08A, #F59E0B, #DC2626, #7F1D1D); }
+  .tabla-datos { max-height: 260px; overflow: auto; }
+  .tabla-datos table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .tabla-datos th, .tabla-datos td { padding: 5px 8px; border-bottom: 1px solid var(--linea); text-align: right; }
+  .tabla-datos th:first-child, .tabla-datos td:first-child { text-align: left; }
+  .tabla-datos th { position: sticky; top: 0; background: #fff; font-weight: 600; }
+
   /* Avisos */
   #avisos { position: absolute; left: 376px; bottom: 16px; z-index: 600; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
   .aviso { background: var(--asfalto); color: #fff; padding: 10px 14px; border-radius: 6px; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
@@ -138,6 +175,9 @@
     #lista { order: 2; border-right: 0; overflow: visible; }
     #avisos { position: fixed; left: 12px; right: 12px; bottom: 12px; }
     .detalle { position: fixed; width: 100%; z-index: 1000; }
+    .tiras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rejilla { grid-template-columns: 1fr; }
+    .estadisticas { padding: 12px; }
   }
 </style>
 </head>
@@ -152,9 +192,14 @@
     <div class="kpi"><b id="k-area">–</b><span>m² por reparar</span></div>
     <div class="kpi"><b id="k-rep">–</b><span>reparados</span></div>
   </div>
+  <nav class="pestanas" role="tablist" aria-label="Vista">
+    <button type="button" role="tab" id="tab-mapa" aria-selected="true" aria-controls="vista-mapa">Mapa</button>
+    <button type="button" role="tab" id="tab-estadisticas" aria-selected="false" aria-controls="vista-estadisticas">Estadísticas</button>
+  </nav>
   <div class="estado-conexion" id="conexion"><i></i><span id="conexion-texto">Conectando…</span></div>
 </div>
 
+<div id="vista-mapa" class="vista" role="tabpanel" aria-labelledby="tab-mapa">
 <div class="filtros">
   <div class="segmentos" role="group" aria-label="Estado">
     <button type="button" data-estado="abiertos" aria-pressed="true">Por atender</button>
@@ -190,10 +235,72 @@
     <div class="contenido" id="d-contenido"></div>
   </aside>
 </div>
+</div>
+
+<div id="vista-estadisticas" class="vista" role="tabpanel" aria-labelledby="tab-estadisticas" hidden>
+  <div class="filtros">
+    <div class="segmentos" role="group" aria-label="Periodo">
+      <button type="button" data-dias="7" aria-pressed="false">7 días</button>
+      <button type="button" data-dias="30" aria-pressed="true">30 días</button>
+      <button type="button" data-dias="90" aria-pressed="false">90 días</button>
+      <button type="button" data-dias="180" aria-pressed="false">6 meses</button>
+    </div>
+    <label class="campo">Desde <input type="date" id="f-desde"></label>
+    <label class="campo">Hasta <input type="date" id="f-hasta"></label>
+    <div class="segmentos" role="group" aria-label="Agrupar por">
+      <button type="button" data-agrupar="dia" aria-pressed="true">Por día</button>
+      <button type="button" data-agrupar="semana" aria-pressed="false">Por semana</button>
+      <button type="button" data-agrupar="mes" aria-pressed="false">Por mes</button>
+    </div>
+  </div>
+
+  <div class="estadisticas" id="estadisticas">
+    <div class="tiras">
+      <div class="tira"><b id="s-det">–</b><span>baches detectados</span></div>
+      <div class="tira"><b id="s-graves">–</b><span>de ellos graves</span></div>
+      <div class="tira"><b id="s-rep">–</b><span>reparados en el periodo</span></div>
+      <div class="tira"><b id="s-dias">–</b><span>días en promedio para reparar</span></div>
+      <div class="tira"><b id="s-area">–</b><span>m² de bache detectados</span></div>
+    </div>
+
+    <div class="rejilla">
+      <section class="tarjeta ancha">
+        <h3>Baches detectados por severidad</h3>
+        <div class="grafica"><canvas id="g-severidad" aria-label="Barras apiladas de baches detectados por severidad en cada periodo" role="img"></canvas></div>
+      </section>
+      <section class="tarjeta">
+        <h3>Detectados contra reparados</h3>
+        <div class="grafica"><canvas id="g-reparados" aria-label="Líneas de baches detectados y reparados" role="img"></canvas></div>
+      </section>
+      <section class="tarjeta">
+        <h3>Baches sin reparar al cierre de cada periodo</h3>
+        <div class="grafica"><canvas id="g-pendientes" aria-label="Línea de baches sin reparar" role="img"></canvas></div>
+      </section>
+      <section class="tarjeta ancha">
+        <div class="titulo-calor">
+          <h3>Zonas más afectadas</h3>
+          <label class="interruptor"><input type="checkbox" id="ver-puntos"> Mostrar cada bache</label>
+        </div>
+        <p class="nota" id="nota-calor">Mapa de calor de los baches detectados en el periodo; los graves pesan más.</p>
+        <div id="mapa-calor" role="region" aria-label="Mapa de calor de baches"></div>
+        <div class="escala-calor"><span>Pocos</span><i></i><span>Muchos o graves</span></div>
+      </section>
+      <section class="tarjeta">
+        <h3>Reportes por patrulla</h3>
+        <div class="grafica"><canvas id="g-patrullas" aria-label="Barras de reportes por patrulla" role="img"></canvas></div>
+      </section>
+      <section class="tarjeta">
+        <h3>Datos en tabla</h3>
+        <div class="tabla-datos"><table id="tabla-datos"><thead><tr><th>Periodo</th><th>Graves</th><th>Moderados</th><th>Leves</th><th>Reparados</th><th>Sin reparar</th></tr></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
-const COLOR = { grave: "#C8102E", moderado: "#E8730C", leve: "#D9A300" };
+const COLOR = { grave: "#B0122E", moderado: "#E8730C", leve: "#3A86C8" };
 const CERRADOS = ["reparado", "descartado"];
 const ESTADO_TXT = { pendiente: "Pendiente", en_proceso: "En proceso", reparado: "Reparado", descartado: "Descartado" };
 
@@ -403,6 +510,10 @@ async function cargar() {
     }
     estado.previos = new Map(baches.map(b => [b.id, b.confirmaciones]));
     estado.baches = baches;
+    // Solo se vuelve a dibujar si algo cambió (evita parpadeos con cientos de baches).
+    const firma = JSON.stringify(baches.map(b => [b.id, b.estado, b.confirmaciones, b.prioridad]));
+    const cambio = firma !== estado.firma;
+    estado.firma = firma;
     $("k-pend").textContent = r.por_estado.pendiente;
     $("k-proc").textContent = r.por_estado.en_proceso;
     $("k-grave").textContent = r.abiertos_por_severidad.grave;
@@ -410,7 +521,7 @@ async function cargar() {
     $("k-rep").textContent = r.por_estado.reparado;
     estado.ultimaCarga = Date.now();
     $("conexion").classList.remove("error");
-    render(nuevos);
+    if (cambio || nuevos.size) render(nuevos);
     if (estado.seleccion && nuevos.has(estado.seleccion)) dibujarDetalle(estado.seleccion);
   } catch (e) {
     $("conexion").classList.add("error");
@@ -439,6 +550,180 @@ document.querySelectorAll("[data-sev]").forEach(btn => btn.onclick = () => {
 });
 $("cerrar").onclick = cerrarDetalle;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && estado.seleccion) cerrarDetalle(); });
+
+
+// ---------- Pestañas ----------
+function mostrarVista(cual) {
+  const stats = cual === "estadisticas";
+  $("vista-mapa").hidden = stats;
+  $("vista-estadisticas").hidden = !stats;
+  $("tab-mapa").setAttribute("aria-selected", !stats);
+  $("tab-estadisticas").setAttribute("aria-selected", stats);
+  history.replaceState(null, "", stats ? "#estadisticas" : "#");
+  if (stats) { iniciarEstadisticas(); cargarEstadisticas(); }
+  else if (mapa) setTimeout(() => mapa.invalidateSize(), 50);
+}
+$("tab-mapa").onclick = () => mostrarVista("mapa");
+$("tab-estadisticas").onclick = () => mostrarVista("estadisticas");
+
+// ---------- Estadísticas ----------
+const SERIE = { detectados: "#6E56CF", reparados: "#1E9E5A", pendientes: "#3A3F45" };
+const per = { agrupar: "dia", desde: null, hasta: null };
+const graficas = {};
+let mapaCalor = null, capaCalor = null, capaPuntos = null, statsListas = false, ultimoCalor = [];
+
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const deIso = t => { const [a, m, d] = t.split("-").map(Number); return new Date(a, m - 1, d); };
+function etiquetaPeriodo(t) {
+  const d = deIso(t);
+  if (per.agrupar === "mes") return d.toLocaleDateString("es-MX", { month: "short", year: "numeric" });
+  const txt = d.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+  return per.agrupar === "semana" ? "sem. " + txt : txt;
+}
+
+function ponerPeriodo(dias) {
+  const hoy = new Date();
+  const inicio = new Date(); inicio.setDate(hoy.getDate() - (dias - 1));
+  per.desde = isoLocal(inicio); per.hasta = isoLocal(hoy);
+  $("f-desde").value = per.desde; $("f-hasta").value = per.hasta;
+  if (dias > 120 && per.agrupar === "dia") elegirAgrupacion("semana", false);
+}
+
+function elegirAgrupacion(valor, recargar = true) {
+  per.agrupar = valor;
+  document.querySelectorAll("[data-agrupar]").forEach(b => b.setAttribute("aria-pressed", b.dataset.agrupar === valor));
+  if (recargar) cargarEstadisticas();
+}
+
+function opcionesBase(apilado) {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      legend: { position: "top", align: "start", labels: { boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 2 } },
+      tooltip: { backgroundColor: "#2B2F34", padding: 10, boxPadding: 4, usePointStyle: true }
+    },
+    scales: {
+      x: { stacked: apilado, grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+      y: { stacked: apilado, beginAtZero: true, grid: { color: "#EEF0F2" }, border: { display: false }, ticks: { precision: 0 } }
+    }
+  };
+}
+
+function iniciarEstadisticas() {
+  if (statsListas || !window.Chart) return;
+  statsListas = true;
+  Chart.defaults.font.family = "Barlow, system-ui, sans-serif";
+  Chart.defaults.font.size = 13;
+  Chart.defaults.color = "#5A616A";
+  const barra = (label, color) => ({ label, data: [], backgroundColor: color, borderColor: "#fff", borderWidth: { top: 2 },
+                                     borderRadius: 2, borderSkipped: "start", maxBarThickness: 38 });
+  graficas.severidad = new Chart($("g-severidad"), { type: "bar", options: opcionesBase(true),
+    data: { labels: [], datasets: [barra("Grave", COLOR.grave), barra("Moderado", COLOR.moderado), barra("Leve", COLOR.leve)] } });
+  const linea = (label, color) => ({ label, data: [], borderColor: color, backgroundColor: color, borderWidth: 2,
+                                     pointRadius: 0, pointHoverRadius: 5, tension: .25 });
+  graficas.reparados = new Chart($("g-reparados"), { type: "line", options: opcionesBase(false),
+    data: { labels: [], datasets: [linea("Detectados", SERIE.detectados), linea("Reparados", SERIE.reparados)] } });
+  const opP = opcionesBase(false); opP.plugins.legend = { display: false };
+  graficas.pendientes = new Chart($("g-pendientes"), { type: "line", options: opP,
+    data: { labels: [], datasets: [Object.assign(linea("Sin reparar", SERIE.pendientes), { fill: true, backgroundColor: "rgba(58,63,69,.08)" })] } });
+  const opB = opcionesBase(false); opB.indexAxis = "y"; opB.plugins.legend = { display: false };
+  opB.scales = { x: { beginAtZero: true, grid: { color: "#EEF0F2" }, border: { display: false }, ticks: { precision: 0 } }, y: { grid: { display: false } } };
+  graficas.patrullas = new Chart($("g-patrullas"), { type: "bar", options: opB,
+    data: { labels: [], datasets: [{ label: "Reportes", data: [], backgroundColor: SERIE.pendientes, borderRadius: 3, maxBarThickness: 22 }] } });
+
+  if (window.L) {
+    mapaCalor = L.map("mapa-calor", { zoomControl: true, scrollWheelZoom: false }).setView([19.40, -99.13], 11);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapaCalor);
+    capaPuntos = L.layerGroup();
+  }
+}
+
+async function cargarEstadisticas() {
+  if (!per.desde) ponerPeriodo(30);
+  const caja = $("estadisticas");
+  caja.classList.add("cargando");
+  let e;
+  try {
+    const q = new URLSearchParams({ desde: per.desde, hasta: per.hasta, agrupar: per.agrupar });
+    const r = await fetch("/api/estadisticas?" + q);
+    if (!r.ok) throw 0;
+    e = await r.json();
+  } catch (err) { caja.classList.remove("cargando"); aviso("No se pudieron cargar las estadísticas."); return; }
+  caja.classList.remove("cargando");
+
+  const R = e.resumen;
+  $("s-det").textContent = R.detectados;
+  $("s-graves").textContent = R.graves;
+  $("s-rep").textContent = R.reparados;
+  $("s-dias").textContent = R.dias_promedio_reparacion ?? "–";
+  $("s-area").textContent = R.area_m2.toFixed(1);
+
+  const etiquetas = e.etiquetas.map(etiquetaPeriodo);
+  const totales = e.etiquetas.map((_, i) => e.nuevos.grave[i] + e.nuevos.moderado[i] + e.nuevos.leve[i]);
+  if (statsListas) {
+    const g = graficas;
+    g.severidad.data.labels = etiquetas;
+    ["grave", "moderado", "leve"].forEach((k, i) => g.severidad.data.datasets[i].data = e.nuevos[k]);
+    g.reparados.data.labels = etiquetas;
+    g.reparados.data.datasets[0].data = totales;
+    g.reparados.data.datasets[1].data = e.reparados;
+    g.pendientes.data.labels = etiquetas;
+    g.pendientes.data.datasets[0].data = e.pendientes;
+    g.patrullas.data.labels = e.por_patrulla.map(p => p[0]);
+    g.patrullas.data.datasets[0].data = e.por_patrulla.map(p => p[1]);
+    Object.values(g).forEach(c => c.update());
+  }
+
+  const tbody = $("tabla-datos").querySelector("tbody");
+  tbody.textContent = "";
+  e.etiquetas.forEach((t, i) => {
+    const tr = document.createElement("tr");
+    [etiquetaPeriodo(t), e.nuevos.grave[i], e.nuevos.moderado[i], e.nuevos.leve[i], e.reparados[i], e.pendientes[i]]
+      .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    tbody.appendChild(tr);
+  });
+
+  ultimoCalor = e.calor;
+  dibujarCalor();
+  $("nota-calor").textContent = e.calor.length
+    ? `${e.calor.length} baches detectados entre el ${deIso(e.desde).toLocaleDateString("es-MX")} y el ${deIso(e.hasta).toLocaleDateString("es-MX")}. Los graves pesan más en el mapa.`
+    : "No hay baches detectados en este periodo. Prueba con un periodo más largo.";
+}
+
+function dibujarCalor() {
+  if (!mapaCalor) return;
+  setTimeout(() => mapaCalor.invalidateSize(), 30);
+  if (capaCalor) mapaCalor.removeLayer(capaCalor);
+  capaPuntos.clearLayers();
+  if (L.heatLayer) {
+    capaCalor = L.heatLayer(ultimoCalor, { radius: 28, blur: 22, maxZoom: 15, minOpacity: .35, max: 1.0,
+      gradient: { 0.3: "#FFE08A", 0.55: "#F59E0B", 0.8: "#DC2626", 1: "#7F1D1D" } }).addTo(mapaCalor);
+  }
+  for (const [lat, lon, peso] of ultimoCalor) {
+    const sev = peso > .9 ? "grave" : peso > .6 ? "moderado" : "leve";
+    L.circleMarker([lat, lon], { radius: 4, weight: 1, color: "#fff", fillColor: COLOR[sev], fillOpacity: .9 }).addTo(capaPuntos);
+  }
+  if ($("ver-puntos").checked) capaPuntos.addTo(mapaCalor); else mapaCalor.removeLayer(capaPuntos);
+  if (ultimoCalor.length) mapaCalor.fitBounds(L.latLngBounds(ultimoCalor.map(p => [p[0], p[1]])).pad(0.1), { maxZoom: 15 });
+}
+
+document.querySelectorAll("[data-dias]").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll("[data-dias]").forEach(b => b.setAttribute("aria-pressed", b === btn));
+  ponerPeriodo(+btn.dataset.dias);
+  cargarEstadisticas();
+});
+document.querySelectorAll("[data-agrupar]").forEach(btn => btn.onclick = () => elegirAgrupacion(btn.dataset.agrupar));
+["f-desde", "f-hasta"].forEach(id => $(id).onchange = () => {
+  if (!$("f-desde").value || !$("f-hasta").value) return;
+  per.desde = $("f-desde").value; per.hasta = $("f-hasta").value;
+  document.querySelectorAll("[data-dias]").forEach(b => b.setAttribute("aria-pressed", false));
+  cargarEstadisticas();
+});
+$("ver-puntos").onchange = dibujarCalor;
+setInterval(() => { if (!$("vista-estadisticas").hidden) cargarEstadisticas(); }, 20000);
+if (location.hash === "#estadisticas") mostrarVista("estadisticas");
 
 fetch("/api/info").then(r => r.json()).then(i => { if (i.demo) $("demo").style.display = "inline-block"; }).catch(() => {});
 cargar();

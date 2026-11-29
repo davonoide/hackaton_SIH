@@ -38,11 +38,13 @@ os.makedirs(CARPETA_IMG, exist_ok=True)
 
 _con = logica.conectar(RUTA_DB)   # crea las tablas al arrancar
 if DEMO:
-    from .semilla import cargar_demo
+    from .semilla import cargar_demo, cargar_historial
 
     cargadas = cargar_demo(_con, CARPETA_IMG)
+    historial = cargar_historial(_con, CARPETA_IMG) if cargadas else 0
     if cargadas:
-        logging.getLogger("bachenator").warning("Demo: %d detecciones cargadas", cargadas)
+        logging.getLogger("bachenator").warning("Demo: %d detecciones cargadas y %d baches de historial",
+                                                cargadas, historial)
 _con.close()
 
 app = FastAPI(title="Bachenator", description="Reportes de baches detectados por patrullas")
@@ -129,6 +131,15 @@ def baches_csv(estado: Optional[str] = None, con=Depends(db)):
                              headers={"Content-Disposition": "attachment; filename=baches.csv"})
 
 
+@app.get("/api/estadisticas")
+def estadisticas(desde: Optional[str] = None, hasta: Optional[str] = None, agrupar: str = "dia",
+                 con=Depends(db)):
+    try:
+        return logica.estadisticas(con, desde, hasta, agrupar)
+    except ValueError:
+        raise HTTPException(422, "Fechas inválidas: usa AAAA-MM-DD")
+
+
 @app.get("/api/resumen")
 def resumen(con=Depends(db)):
     return logica.resumen(con)
@@ -182,7 +193,7 @@ def reporte_html(b: dict) -> str:
  body{{font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#222}}
  h1{{font-size:22px;margin-bottom:4px}} .sub{{color:#666;margin-top:0}}
  .sev{{display:inline-block;padding:2px 10px;border-radius:12px;color:#fff;font-weight:600}}
- .grave{{background:#c0392b}} .moderado{{background:#e67e22}} .leve{{background:#d4ac0d}}
+ .grave{{background:#B0122E}} .moderado{{background:#E8730C}} .leve{{background:#3A86C8}}
  table{{border-collapse:collapse;width:100%;margin:12px 0}} td,th{{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}}
  th{{background:#f4f4f4}} .fotos{{display:flex;gap:12px;flex-wrap:wrap}} figure{{margin:0;flex:1;min-width:260px}}
  img{{width:100%;border:1px solid #ccc;border-radius:4px}} figcaption{{font-size:12px;color:#666}}
